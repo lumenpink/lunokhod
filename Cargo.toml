@@ -1,11 +1,15 @@
 [package]
 name = "lunokhod"
-version = "0.1.0-dev.7+20261108.f000280"
+version = "0.1.0-dev.8+20261108.1ac1fdc"
 edition = "2021"
 authors = ["Lumen Pink <lumen@2lp.in>"]
 description = "Motor de Execução Lua, Biblioteca C-ABI e Auditoria de Regras GOST (lk)"
 license = "GPL-3.0"
 repository = "https://gambi.2lp.in/lumen/lunokhod"
+
+[lib]
+name = "lunokhod"
+crate-type = ["rlib", "cdylib", "staticlib"]
 
 [dependencies]
 git2 = { version = "0.20", default-features = false }
