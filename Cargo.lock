@@ -323,7 +323,7 @@ dependencies = [
 
 [[package]]
 name = "lunokhod"
-version = "0.1.0-dev.1+20261108.c8d244a"
+version = "0.1.0-dev.3+20261108.c8d244a"
 dependencies = [
  "git2",
  "mlua",

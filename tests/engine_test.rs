@@ -7,18 +7,30 @@ fn test_lua_environment_primitives() {
     let lua = create_lua_environment(root).expect("Deve instanciar ambiente Lua");
 
     // Valida que a tabela global gost existe
-    let res: bool = lua.load("return gost ~= nil and type(gost.file_exists) == 'function'").eval().unwrap();
+    let res: bool = lua
+        .load("return gost ~= nil and type(gost.file_exists) == 'function'")
+        .eval()
+        .unwrap();
     assert!(res, "Tabela gost e primitivos devem estar presentes");
 
     // Valida file_exists
-    let exists: bool = lua.load("return gost.file_exists('Cargo.toml')").eval().unwrap();
+    let exists: bool = lua
+        .load("return gost.file_exists('Cargo.toml')")
+        .eval()
+        .unwrap();
     assert!(exists, "Cargo.toml deve existir");
 
     // Valida count_lines
-    let lines: usize = lua.load("return gost.count_lines('Cargo.toml')").eval().unwrap();
+    let lines: usize = lua
+        .load("return gost.count_lines('Cargo.toml')")
+        .eval()
+        .unwrap();
     assert!(lines > 0, "Cargo.toml deve conter linhas");
 
     // Valida parse_toml
-    let toml_valid: bool = lua.load("local t = gost.parse_toml('a = 123'); return t.a == 123").eval().unwrap();
+    let toml_valid: bool = lua
+        .load("local t = gost.parse_toml('a = 123'); return t.a == 123")
+        .eval()
+        .unwrap();
     assert!(toml_valid, "parse_toml deve converter toml em tabela lua");
 }
