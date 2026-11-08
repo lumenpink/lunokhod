@@ -20,6 +20,14 @@ cd lunokhod
 cccp check
 ```
 
+## 🐳 Conteinerização
+
+O Lunokhod é distribuído em imagem OCI padronizada executando sob usuário sem privilégios (`1000:1000`):
+
+```bash
+docker compose run --rm lunokhod check
+```
+
 ## 📄 Licença
 
 Distribuído sob a licença [GPL-3.0](./LICENSE).
