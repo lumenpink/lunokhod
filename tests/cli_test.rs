@@ -7,5 +7,8 @@ fn test_cli_subcommands() {
     assert_eq!(res.expect("eval deve executar com sucesso"), "42");
 
     let syntax_check = lunokhod::cli::run_test(root);
-    assert!(syntax_check.is_ok(), "run_test deve retornar ok para sintaxe valida");
+    assert!(
+        syntax_check.is_ok(),
+        "run_test deve retornar ok para sintaxe valida"
+    );
 }
