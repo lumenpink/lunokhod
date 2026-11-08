@@ -8,5 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **ffi:** exportar bibliotecas binarias cdylib e staticlib com c-abi header (closes #3)
 - **core:** implementar biblioteca lunokhod com sandbox mlua e primitivos gost.* (closes #2)
 - Inicialização do repositório em conformidade com o padrão GOST.
