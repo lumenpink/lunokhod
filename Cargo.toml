@@ -1,0 +1,16 @@
+[package]
+name = "lunokhod"
+version = "0.1.0-dev.3+20261108.c8d244a"
+edition = "2021"
+authors = ["Lumen Pink <lumen@2lp.in>"]
+description = "Motor de Execução Lua, Biblioteca C-ABI e Auditoria de Regras GOST (lk)"
+license = "GPL-3.0"
+repository = "https://gambi.2lp.in/lumen/lunokhod"
+
+[dependencies]
+git2 = { version = "0.20", default-features = false }
+mlua = { version = "0.12.2", features = ["lua54", "serialize", "vendored"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+thiserror = "1.0"
