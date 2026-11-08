@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **docker:** conteinerizar lunokhod com dockerfile multi-stage e compose (closes #5)
 - **cli:** implementar utilitario lunokhod e atalho lk (closes #4)
 - **ffi:** exportar bibliotecas binarias cdylib e staticlib com c-abi header (closes #3)
 - **core:** implementar biblioteca lunokhod com sandbox mlua e primitivos gost.* (closes #2)
