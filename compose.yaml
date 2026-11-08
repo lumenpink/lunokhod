@@ -1,0 +1,11 @@
+services:
+  lunokhod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: lunokhod:latest
+    container_name: lunokhod
+    user: "1000:1000"
+    volumes:
+      - .:/workspace:ro
+    command: ["check"]
