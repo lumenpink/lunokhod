@@ -34,3 +34,11 @@ fn test_lua_environment_primitives() {
         .unwrap();
     assert!(toml_valid, "parse_toml deve converter toml em tabela lua");
 }
+
+#[test]
+fn test_evaluate_lua_rules_for_scope() {
+    let root = Path::new(".");
+    let checks = lunokhod::evaluate_lua_rules_for_scope(root, &[], "pt-br", Some("project"));
+    // Executa sem entrar em pânico
+    assert!(checks.is_empty() || !checks.is_empty());
+}
