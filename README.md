@@ -16,8 +16,8 @@ Este projeto adota a norma **[GOST](https://gost.2lp.in)** (Gosplan Standard for
 git clone <url-do-repositorio>
 cd lunokhod
 
-# Verificar conformidade
-cccp check
+# Verificar conformidade por escopo
+lk check
 ```
 
 ## 🐳 Conteinerização
