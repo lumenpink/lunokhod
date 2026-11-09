@@ -2,6 +2,8 @@
 
 Motor de Execucao Lua, Biblioteca C-ABI e Auditoria de Regras GOST (lk)
 
+O Lunokhod é o motor determinístico e isolado de avaliação de conformidade normativa para repositórios GOST.
+
 ## 📋 Conformidade GOST
 
 Este projeto adota a norma **[GOST](https://gost.2lp.in)** (Gosplan Standard for Technical Software).
