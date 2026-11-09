@@ -64,4 +64,14 @@ fn test_post_build_primitives_in_lua() {
         .eval()
         .unwrap();
     assert!(res_table, "exec_artifact deve executar o binário e capturar stdout/exit_code");
+
+    // Teste de mutação: binário inexistente deve retornar ok = false
+    let res_fail: bool = lua
+        .load(r#"
+            local res = gost.exec_artifact("/bin/nonexistent_binary_xyz_123", {}, 1000)
+            return res.ok == false and res.exit_code == -1
+        "#)
+        .eval()
+        .unwrap();
+    assert!(res_fail, "exec_artifact com binário inexistente deve falhar de forma limpa");
 }
