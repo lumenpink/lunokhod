@@ -42,3 +42,26 @@ fn test_evaluate_lua_rules_for_scope() {
     // Executa sem entrar em pânico
     assert!(checks.is_empty() || !checks.is_empty());
 }
+
+#[test]
+fn test_post_build_primitives_in_lua() {
+    let root = Path::new(".");
+    let lua = create_lua_environment(root).expect("Deve instanciar ambiente Lua");
+
+    // Valida existência de gost.target_binary e gost.exec_artifact
+    let has_primitives: bool = lua
+        .load("return type(gost.target_binary) == 'function' and type(gost.exec_artifact) == 'function'")
+        .eval()
+        .unwrap();
+    assert!(has_primitives, "Primitivos target_binary e exec_artifact devem existir");
+
+    // Testa execução controlada de um binário do sistema com exec_artifact
+    let res_table: bool = lua
+        .load(r#"
+            local res = gost.exec_artifact("/bin/echo", {"hello", "world"}, 1000)
+            return res.ok == true and res.stdout:match("hello world") ~= nil and res.exit_code == 0
+        "#)
+        .eval()
+        .unwrap();
+    assert!(res_table, "exec_artifact deve executar o binário e capturar stdout/exit_code");
+}
