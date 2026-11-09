@@ -345,7 +345,7 @@ pub fn evaluate_lua_rules_for_scope(
             checks.push(AuditCheck {
                 code: code.clone(),
                 title: format!("Regra {}", code),
-                detail: "Regra desativada via configuracao (.gost/config)".to_string(),
+                detail: "Regra dispensada por configuração (.gost/config)".to_string(),
                 status: CheckStatus::Skip,
             });
             continue;
@@ -353,46 +353,80 @@ pub fn evaluate_lua_rules_for_scope(
 
         let title = rule.name.clone();
 
-        match lua.load(&rule.script).eval::<Value>() {
-            Ok(Value::Boolean(true)) => {
-                checks.push(AuditCheck {
-                    code: code.clone(),
-                    title,
-                    detail: "Conforme com a diretriz".to_string(),
-                    status: CheckStatus::Pass,
-                });
-            }
-            Ok(Value::Boolean(false)) => {
-                let status = match rule.severity.to_lowercase().as_str() {
-                    "warn" | "warning" => CheckStatus::Warn,
-                    _ => CheckStatus::Fail,
-                };
+        match lua.load(&rule.script).eval::<mlua::MultiValue>() {
+            Ok(values) => {
+                let first = values.iter().next();
+                if let Some(Value::Boolean(true)) = first {
+                    checks.push(AuditCheck {
+                        code: code.clone(),
+                        title,
+                        detail: "Conforme com a diretriz".to_string(),
+                        status: CheckStatus::Pass,
+                    });
+                } else if let Some(Value::Boolean(false)) = first {
+                    let status = match rule.severity.to_lowercase().as_str() {
+                        "warn" | "warning" => CheckStatus::Warn,
+                        _ => CheckStatus::Fail,
+                    };
 
-                let detail = locales
-                    .get(&code)
-                    .and_then(|l| l.description.clone())
-                    .unwrap_or_else(|| rule.description.clone());
+                    let err_code = values.iter().nth(1).and_then(|v| match v {
+                        Value::String(s) => s.to_str().ok().map(|st| st.to_string()),
+                        _ => None,
+                    });
 
-                checks.push(AuditCheck {
-                    code: code.clone(),
-                    title,
-                    detail,
-                    status,
-                });
-            }
-            Ok(_) => {
-                checks.push(AuditCheck {
-                    code: code.clone(),
-                    title,
-                    detail: "Retorno inválido do script Lua (esperado boolean)".to_string(),
-                    status: CheckStatus::Fail,
-                });
+                    let mut params = HashMap::new();
+                    if let Some(Value::Table(tbl)) = values.iter().nth(2) {
+                        for pair in tbl.clone().pairs::<String, Value>().flatten() {
+                            let (k, v) = pair;
+                            let val_str = match v {
+                                Value::String(s) => {
+                                    s.to_str().ok().map(|b| b.to_string()).unwrap_or_default()
+                                }
+                                Value::Integer(i) => i.to_string(),
+                                Value::Number(n) => n.to_string(),
+                                Value::Boolean(b) => b.to_string(),
+                                _ => String::new(),
+                            };
+                            params.insert(k, val_str);
+                        }
+                    }
+
+                    let raw_msg = err_code.as_ref().and_then(|ec| {
+                        locales
+                            .get(&code)
+                            .and_then(|l| l.messages.get(ec))
+                            .or_else(|| rule.messages.get(ec))
+                    });
+
+                    let detail = if let Some(msg_template) = raw_msg {
+                        interpolate_message(msg_template, &params)
+                    } else {
+                        locales
+                            .get(&code)
+                            .and_then(|l| l.description.clone())
+                            .unwrap_or_else(|| rule.description.clone())
+                    };
+
+                    checks.push(AuditCheck {
+                        code: code.clone(),
+                        title,
+                        detail,
+                        status,
+                    });
+                } else {
+                    checks.push(AuditCheck {
+                        code: code.clone(),
+                        title,
+                        detail: "Retorno inválido do script Lua (esperado boolean)".to_string(),
+                        status: CheckStatus::Fail,
+                    });
+                }
             }
             Err(e) => {
                 checks.push(AuditCheck {
                     code: code.clone(),
                     title,
-                    detail: format!("Erro de execução no script: {}", e),
+                    detail: format!("Erro de execução no script Lua: {}", e),
                     status: CheckStatus::Fail,
                 });
             }
