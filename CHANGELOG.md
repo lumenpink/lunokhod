@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **engine:** suportar escopo post-build e primitivos target_binary e exec_artifact (closes #9)
+
 ### Fixed
 - **engine:** alinhar mensagens de erro e skip para paridade com auditoria gost (closes #8)
 

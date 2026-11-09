@@ -278,10 +278,8 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
 
             let mut cmd = std::process::Command::new(&bin_path);
             if let Some(tbl) = args_table {
-                for pair in tbl.pairs::<usize, String>() {
-                    if let Ok((_, arg)) = pair {
-                        cmd.arg(arg);
-                    }
+                for (_, arg) in tbl.pairs::<usize, String>().flatten() {
+                    cmd.arg(arg);
                 }
             }
 

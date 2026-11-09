@@ -53,25 +53,38 @@ fn test_post_build_primitives_in_lua() {
         .load("return type(gost.target_binary) == 'function' and type(gost.exec_artifact) == 'function'")
         .eval()
         .unwrap();
-    assert!(has_primitives, "Primitivos target_binary e exec_artifact devem existir");
+    assert!(
+        has_primitives,
+        "Primitivos target_binary e exec_artifact devem existir"
+    );
 
     // Testa execução controlada de um binário do sistema com exec_artifact
     let res_table: bool = lua
-        .load(r#"
+        .load(
+            r#"
             local res = gost.exec_artifact("/bin/echo", {"hello", "world"}, 1000)
             return res.ok == true and res.stdout:match("hello world") ~= nil and res.exit_code == 0
-        "#)
+        "#,
+        )
         .eval()
         .unwrap();
-    assert!(res_table, "exec_artifact deve executar o binário e capturar stdout/exit_code");
+    assert!(
+        res_table,
+        "exec_artifact deve executar o binário e capturar stdout/exit_code"
+    );
 
     // Teste de mutação: binário inexistente deve retornar ok = false
     let res_fail: bool = lua
-        .load(r#"
+        .load(
+            r#"
             local res = gost.exec_artifact("/bin/nonexistent_binary_xyz_123", {}, 1000)
             return res.ok == false and res.exit_code == -1
-        "#)
+        "#,
+        )
         .eval()
         .unwrap();
-    assert!(res_fail, "exec_artifact com binário inexistente deve falhar de forma limpa");
+    assert!(
+        res_fail,
+        "exec_artifact com binário inexistente deve falhar de forma limpa"
+    );
 }
