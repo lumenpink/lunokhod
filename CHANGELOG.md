@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **engine:** alinhar mensagens de erro e skip para paridade com auditoria gost (closes #8)
+
 ### Added
 - **engine:** suportar filtragem de regras por escopo canonico (closes #7)
 
