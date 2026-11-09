@@ -290,6 +290,15 @@ pub fn interpolate_message(template: &str, params: &HashMap<String, String>) -> 
 }
 
 pub fn evaluate_lua_rules(root: &Path, disabled_rules: &[String], lang: &str) -> Vec<AuditCheck> {
+    evaluate_lua_rules_for_scope(root, disabled_rules, lang, None)
+}
+
+pub fn evaluate_lua_rules_for_scope(
+    root: &Path,
+    disabled_rules: &[String],
+    lang: &str,
+    target_scope: Option<&str>,
+) -> Vec<AuditCheck> {
     let mut checks = Vec::new();
     let rules = load_rules_from_repo(root);
     if rules.is_empty() {
@@ -314,6 +323,24 @@ pub fn evaluate_lua_rules(root: &Path, disabled_rules: &[String], lang: &str) ->
     rule_keys.sort();
 
     for code in rule_keys {
+        let rule = &rules[&code];
+
+        // Scope filtering
+        if let Some(target) = target_scope {
+            let rule_scope = rule.scope.trim().to_ascii_lowercase();
+            let target_lower = target.trim().to_ascii_lowercase();
+            if target_lower == "project" {
+                if rule_scope == "commit-msg"
+                    || rule_scope == "pre-push"
+                    || rule_scope == "git-history"
+                {
+                    continue;
+                }
+            } else if !rule_scope.is_empty() && rule_scope != target_lower {
+                continue;
+            }
+        }
+
         if disabled_rules.iter().any(|d| d == &code) {
             checks.push(AuditCheck {
                 code: code.clone(),
@@ -324,7 +351,6 @@ pub fn evaluate_lua_rules(root: &Path, disabled_rules: &[String], lang: &str) ->
             continue;
         }
 
-        let rule = &rules[&code];
         let title = rule.name.clone();
 
         match lua.load(&rule.script).eval::<Value>() {
