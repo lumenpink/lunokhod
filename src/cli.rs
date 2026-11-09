@@ -1,6 +1,5 @@
 use crate::engine::{
-    create_lua_environment, evaluate_lua_rules, load_locales_from_repo, load_rules_from_repo,
-    CheckStatus,
+    create_lua_environment, load_locales_from_repo, load_rules_from_repo, CheckStatus,
 };
 use clap::{Parser, Subcommand};
 use mlua::Value;
@@ -29,6 +28,9 @@ pub enum Commands {
         /// Idioma dos laudos e mensagens
         #[arg(short, long, default_value = "pt-br")]
         lang: String,
+        /// Escopo de regras a avaliar (project, post-build, commit-msg, pre-push, git-history)
+        #[arg(short, long)]
+        scope: Option<String>,
     },
     /// Valida a sintaxe e integridade das regras em rules.toml
     Test,
@@ -65,8 +67,8 @@ pub fn run_test(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-pub fn run_check(root: &Path, lang: &str) -> i32 {
-    let checks = evaluate_lua_rules(root, &[], lang);
+pub fn run_check(root: &Path, lang: &str, scope: Option<&str>) -> i32 {
+    let checks = crate::engine::evaluate_lua_rules_for_scope(root, &[], lang, scope);
     let mut has_failure = false;
 
     println!("★ [LUNOKHOD] Auditoria de Regras GOST");
@@ -99,9 +101,10 @@ pub fn main_cli() {
 
     match cli.command.unwrap_or(Commands::Check {
         lang: "pt-br".to_string(),
+        scope: None,
     }) {
-        Commands::Check { lang } => {
-            let code = run_check(root, &lang);
+        Commands::Check { lang, scope } => {
+            let code = run_check(root, &lang, scope.as_deref());
             std::process::exit(code);
         }
         Commands::Test => match run_test(root) {

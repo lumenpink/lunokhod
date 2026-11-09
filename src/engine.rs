@@ -165,7 +165,7 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
     gost.set("git_branch", git_branch)?;
 
     // 7. gost.git_commits(limit)
-    let rp = root_path;
+    let rp = root_path.clone();
     let git_commits = lua.create_function(move |lua, limit: Option<usize>| {
         let max_commits = limit.unwrap_or(10);
         let list = lua.create_table()?;
@@ -222,6 +222,144 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
         Ok(Value::Nil)
     })?;
     gost.set("parse_json", parse_json)?;
+
+    // 10. gost.target_binary()
+    let rp_bin = root_path.clone();
+    let target_binary = lua.create_function(move |_, ()| {
+        if let Ok(bin) = std::env::var("GOST_TARGET_BINARY") {
+            if !bin.is_empty() {
+                return Ok(Some(bin));
+            }
+        }
+        if let Ok(bin) = std::env::var("TARGET_BINARY") {
+            if !bin.is_empty() {
+                return Ok(Some(bin));
+            }
+        }
+        let cargo_toml = rp_bin.join("Cargo.toml");
+        if cargo_toml.is_file() {
+            if let Ok(content) = fs::read_to_string(&cargo_toml) {
+                if let Ok(val) = toml::from_str::<toml::Value>(&content) {
+                    if let Some(pkg_name) = val
+                        .get("package")
+                        .and_then(|p| p.get("name"))
+                        .and_then(|n| n.as_str())
+                    {
+                        let candidate_debug = rp_bin.join("target/debug").join(pkg_name);
+                        if candidate_debug.is_file() {
+                            return Ok(Some(candidate_debug.to_string_lossy().to_string()));
+                        }
+                        let candidate_release = rp_bin.join("target/release").join(pkg_name);
+                        if candidate_release.is_file() {
+                            return Ok(Some(candidate_release.to_string_lossy().to_string()));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(None)
+    })?;
+    gost.set("target_binary", target_binary)?;
+
+    // 11. gost.exec_artifact(bin_path, args, timeout_ms)
+    let rp_exec = root_path;
+    let exec_artifact = lua.create_function(
+        move |lua,
+              (bin_str, args_table, timeout_ms): (
+            String,
+            Option<mlua::Table>,
+            Option<u64>,
+        )| {
+            let bin_path = if bin_str.starts_with('/') {
+                std::path::PathBuf::from(bin_str)
+            } else {
+                rp_exec.join(&bin_str)
+            };
+
+            let mut cmd = std::process::Command::new(&bin_path);
+            if let Some(tbl) = args_table {
+                for pair in tbl.pairs::<usize, String>() {
+                    if let Ok((_, arg)) = pair {
+                        cmd.arg(arg);
+                    }
+                }
+            }
+
+            cmd.stdout(std::process::Stdio::piped());
+            cmd.stderr(std::process::Stdio::piped());
+
+            let timeout = std::time::Duration::from_millis(timeout_ms.unwrap_or(3000));
+            let start = std::time::Instant::now();
+
+            let mut child = match cmd.spawn() {
+                Ok(c) => c,
+                Err(e) => {
+                    let res = lua.create_table()?;
+                    res.set("ok", false)?;
+                    res.set("exit_code", -1)?;
+                    res.set("stdout", "")?;
+                    res.set("stderr", e.to_string())?;
+                    res.set("signal", mlua::Value::Nil)?;
+                    return Ok(res);
+                }
+            };
+
+            let mut exit_status = None;
+            while start.elapsed() < timeout {
+                match child.try_wait() {
+                    Ok(Some(status)) => {
+                        exit_status = Some(status);
+                        break;
+                    }
+                    Ok(None) => {
+                        std::thread::sleep(std::time::Duration::from_millis(10));
+                    }
+                    Err(_) => break,
+                }
+            }
+
+            if exit_status.is_none() {
+                let _ = child.kill();
+                let _ = child.wait();
+                let res = lua.create_table()?;
+                res.set("ok", false)?;
+                res.set("exit_code", -1)?;
+                res.set("stdout", "")?;
+                res.set("stderr", "Execution timed out")?;
+                res.set("signal", mlua::Value::Nil)?;
+                return Ok(res);
+            }
+
+            let status = exit_status.unwrap();
+            let mut stdout_str = String::new();
+            let mut stderr_str = String::new();
+            if let Some(mut out) = child.stdout.take() {
+                use std::io::Read;
+                let _ = out.read_to_string(&mut stdout_str);
+            }
+            if let Some(mut err) = child.stderr.take() {
+                use std::io::Read;
+                let _ = err.read_to_string(&mut stderr_str);
+            }
+
+            let res = lua.create_table()?;
+            res.set("ok", status.success())?;
+            res.set("exit_code", status.code())?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::process::ExitStatusExt;
+                res.set("signal", status.signal())?;
+            }
+            #[cfg(not(unix))]
+            {
+                res.set("signal", mlua::Value::Nil)?;
+            }
+            res.set("stdout", stdout_str)?;
+            res.set("stderr", stderr_str)?;
+            Ok(res)
+        },
+    )?;
+    gost.set("exec_artifact", exec_artifact)?;
 
     lua.globals().set("gost", gost)?;
     Ok(lua)
@@ -333,6 +471,7 @@ pub fn evaluate_lua_rules_for_scope(
                 if rule_scope == "commit-msg"
                     || rule_scope == "pre-push"
                     || rule_scope == "git-history"
+                    || rule_scope == "post-build"
                 {
                     continue;
                 }
