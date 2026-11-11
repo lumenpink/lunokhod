@@ -227,7 +227,10 @@ fn test_rules_namespace_in_lua() {
         return type(rules) == "table" and type(rules.file_exists) == "function" and type(rules.git_remotes) == "function"
     "#;
     let has_rules: bool = lua.load(script).eval().unwrap();
-    assert!(has_rules, "Global 'rules' deve estar definida com os mesmos primitivos de 'gost'");
+    assert!(
+        has_rules,
+        "Global 'rules' deve estar definida com os mesmos primitivos de 'gost'"
+    );
 
     // Teste de mutação / paridade estrita: rules.* e gost.* produzem o mesmo valor
     let parity_script = r#"
@@ -235,7 +238,10 @@ fn test_rules_namespace_in_lua() {
             and rules.file_exists("Cargo.toml") == gost.file_exists("Cargo.toml")
     "#;
     let is_equal: bool = lua.load(parity_script).eval().unwrap();
-    assert!(is_equal, "rules.* e gost.* devem ter paridade comportamental estrita");
+    assert!(
+        is_equal,
+        "rules.* e gost.* devem ter paridade comportamental estrita"
+    );
 }
 
 #[test]
@@ -272,13 +278,19 @@ script = "return true"
         Some("project"),
     );
 
-    let pass_check = checks.iter().find(|c| c.code == "EN-001").expect("EN-001 deve existir");
+    let pass_check = checks
+        .iter()
+        .find(|c| c.code == "EN-001")
+        .expect("EN-001 deve existir");
     assert_eq!(
         pass_check.detail, "Conforming with guideline",
         "Veredito de sucesso deve ser padronizado em inglês"
     );
 
-    let skip_check = checks.iter().find(|c| c.code == "EN-002").expect("EN-002 deve existir");
+    let skip_check = checks
+        .iter()
+        .find(|c| c.code == "EN-002")
+        .expect("EN-002 deve existir");
     assert_eq!(
         skip_check.detail, "Rule skipped by configuration (.rules/config)",
         "Veredito de skip deve ser padronizado em inglês"
