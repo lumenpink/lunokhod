@@ -212,16 +212,14 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
         if let Ok(repo) = git2::Repository::open(&rp) {
             if let Ok(remotes) = repo.remotes() {
                 let mut idx = 1;
-                for name_opt in remotes.iter() {
-                    if let Some(name) = name_opt {
-                        if let Ok(remote) = repo.find_remote(name) {
-                            let rem_tbl = lua.create_table()?;
-                            rem_tbl.set("name", name)?;
-                            rem_tbl.set("url", remote.url().unwrap_or_default())?;
-                            rem_tbl.set("push_url", remote.pushurl().unwrap_or_default())?;
-                            list.set(idx, rem_tbl)?;
-                            idx += 1;
-                        }
+                for name in remotes.iter().flatten() {
+                    if let Ok(remote) = repo.find_remote(name) {
+                        let rem_tbl = lua.create_table()?;
+                        rem_tbl.set("name", name)?;
+                        rem_tbl.set("url", remote.url().unwrap_or_default())?;
+                        rem_tbl.set("push_url", remote.pushurl().unwrap_or_default())?;
+                        list.set(idx, rem_tbl)?;
+                        idx += 1;
                     }
                 }
             }
