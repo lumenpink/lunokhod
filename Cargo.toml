@@ -1,6 +1,6 @@
 [package]
 name = "lunokhod"
-version = "0.1.0-dev.44+20261111.1cbfa68"
+version = "0.1.0-dev.45+20261111.b9d7faa"
 edition = "2021"
 authors = ["Lumen Pink <lumen@2lp.in>"]
 description = "Motor de Execução Lua, Biblioteca C-ABI e Auditoria de Regras GOST (lk)"
