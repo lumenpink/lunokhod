@@ -360,3 +360,59 @@ script = "return true"
     );
 }
 
+#[test]
+fn test_mutation_tier_tiebreaker_and_multiple_untiered() {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let temp_path = std::env::temp_dir().join(format!("lunokhod_test_tier_mutation_{}", nonce));
+    let rules_dir = temp_path.join(".rules");
+    std::fs::create_dir_all(&rules_dir).unwrap();
+
+    let rules_content = r#"
+[rules.T1-B]
+tier = 1
+name = "TIER-1-B"
+severity = "error"
+scope = "project"
+script = "return true"
+
+[rules.T1-A]
+tier = 1
+name = "TIER-1-A"
+severity = "error"
+scope = "project"
+script = "return true"
+
+[rules.UNTIERED-Z]
+name = "UNTIERED-Z"
+severity = "error"
+scope = "project"
+script = "return true"
+
+[rules.UNTIERED-A]
+name = "UNTIERED-A"
+severity = "error"
+scope = "project"
+script = "return true"
+"#;
+    std::fs::write(rules_dir.join("RULES.toml"), rules_content).unwrap();
+
+    let checks = lunokhod::evaluate_lua_rules_for_scope(&temp_path, &[], "en", Some("project"));
+    let executed_codes: Vec<String> = checks.iter().map(|c| c.code.clone()).collect();
+
+    let _ = std::fs::remove_dir_all(&temp_path);
+
+    assert_eq!(
+        executed_codes,
+        vec![
+            "T1-A".to_string(),
+            "T1-B".to_string(),
+            "UNTIERED-A".to_string(),
+            "UNTIERED-Z".to_string(),
+        ],
+        "Rules within the same tier must tie-break alphabetically, and untiered rules must also tie-break alphabetically at the end"
+    );
+}
+
