@@ -42,6 +42,8 @@ pub struct RulesManifest {
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct RuleDefinition {
     #[serde(default)]
+    pub tier: Option<u32>,
+    #[serde(default)]
     pub name: String,
     #[serde(default)]
     pub severity: String,
@@ -483,7 +485,11 @@ pub fn evaluate_lua_rules_for_scope(
     };
 
     let mut rule_keys: Vec<_> = rules.keys().cloned().collect();
-    rule_keys.sort();
+    rule_keys.sort_by(|a, b| {
+        let tier_a = rules.get(a).and_then(|r| r.tier).unwrap_or(u32::MAX);
+        let tier_b = rules.get(b).and_then(|r| r.tier).unwrap_or(u32::MAX);
+        tier_a.cmp(&tier_b).then_with(|| a.cmp(b))
+    });
 
     for code in rule_keys {
         let rule = &rules[&code];
