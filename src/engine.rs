@@ -382,6 +382,7 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
     )?;
     gost.set("exec_artifact", exec_artifact)?;
 
+    lua.globals().set("rules", gost.clone())?;
     lua.globals().set("gost", gost)?;
     Ok(lua)
 }
@@ -415,8 +416,8 @@ pub fn load_locales_from_repo(root: &Path, lang: &str) -> HashMap<String, Locale
     let mut all_locales = HashMap::new();
     let file_names = [
         format!("{}.toml", lang),
-        "pt-br.toml".to_string(),
         "en.toml".to_string(),
+        "pt-br.toml".to_string(),
     ];
 
     for fname in &file_names {
@@ -507,8 +508,8 @@ pub fn evaluate_lua_rules_for_scope(
         if disabled_rules.iter().any(|d| d == &code) {
             checks.push(AuditCheck {
                 code: code.clone(),
-                title: format!("Regra {}", code),
-                detail: "Regra dispensada por configuração (.gost/config)".to_string(),
+                title: format!("Rule {}", code),
+                detail: "Rule skipped by configuration (.rules/config)".to_string(),
                 status: CheckStatus::Skip,
             });
             continue;
@@ -523,7 +524,7 @@ pub fn evaluate_lua_rules_for_scope(
                     checks.push(AuditCheck {
                         code: code.clone(),
                         title,
-                        detail: "Conforme com a diretriz".to_string(),
+                        detail: "Conforming with guideline".to_string(),
                         status: CheckStatus::Pass,
                     });
                 } else if let Some(Value::Boolean(false)) = first {
