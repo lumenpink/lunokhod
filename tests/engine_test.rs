@@ -298,3 +298,65 @@ script = "return true"
 
     let _ = std::fs::remove_dir_all(temp_path);
 }
+
+#[test]
+fn test_rule_execution_ordering_by_tier_hierarchy() {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let temp_path = std::env::temp_dir().join(format!("lunokhod_test_tier_{}", nonce));
+    let rules_dir = temp_path.join(".rules");
+    std::fs::create_dir_all(&rules_dir).unwrap();
+
+    let rules_content = r#"
+[rules.AAA-LOW-PRIORITY]
+tier = 3
+name = "LOW-PRIORITY"
+description = "Alphabetically first, but tier 3"
+severity = "error"
+scope = "project"
+script = "return true"
+
+[rules.BBB-MID-PRIORITY]
+tier = 2
+name = "MID-PRIORITY"
+description = "Alphabetically middle, tier 2"
+severity = "error"
+scope = "project"
+script = "return true"
+
+[rules.ZZZ-TOP-PRIORITY]
+tier = 1
+name = "TOP-PRIORITY"
+description = "Alphabetically last, but tier 1"
+severity = "error"
+scope = "project"
+script = "return true"
+
+[rules.UNTIERED-DEFAULT]
+name = "UNTIERED"
+description = "Rule without explicit tier (should run last)"
+severity = "error"
+scope = "project"
+script = "return true"
+"#;
+    std::fs::write(rules_dir.join("RULES.toml"), rules_content).unwrap();
+
+    let checks = lunokhod::evaluate_lua_rules_for_scope(&temp_path, &[], "en", Some("project"));
+    let executed_codes: Vec<String> = checks.iter().map(|c| c.code.clone()).collect();
+
+    let _ = std::fs::remove_dir_all(&temp_path);
+
+    assert_eq!(
+        executed_codes,
+        vec![
+            "ZZZ-TOP-PRIORITY".to_string(),
+            "BBB-MID-PRIORITY".to_string(),
+            "AAA-LOW-PRIORITY".to_string(),
+            "UNTIERED-DEFAULT".to_string(),
+        ],
+        "Rules must be executed in order of tier hierarchy (Tier 1 -> Tier 2 -> Tier 3 -> Untiered)"
+    );
+}
+
