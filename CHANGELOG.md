@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **engine:** suportar catalogo .rules/ (RULES.toml e rules.toml) e primitivo gost.git_remotes (closes #10)
 - **engine:** suportar escopo post-build e primitivos target_binary e exec_artifact (closes #9)
 
 ### Fixed
