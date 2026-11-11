@@ -24,3 +24,9 @@ A ordenação de execução deve seguir:
 - **Fase 7**: Testes de mutação cobrindo regras com tiers idênticos, regras sem tier explícito e caracteres mistos.
 - **Fase 8**: Linters (`cargo fmt`, `cargo clippy`), testes unitários e de integração.
 - **Fase 9**: Fechamento do ticket #12, merge na `main` e publicação da crate no registry Gambi.
+
+## 4. Laudo de Validação e Quality Gate (Fase 8)
+- `cargo fmt --check`: 100% aprovado.
+- `cargo clippy --all-targets -- -D warnings`: 0 warnings, 0 erros.
+- `cargo test`: 10 testes de engine aprovados, validando ordem `tier ASC`, fallback para regras sem tier e desempate alfabético.
+

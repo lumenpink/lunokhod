@@ -415,4 +415,3 @@ script = "return true"
         "Rules within the same tier must tie-break alphabetically, and untiered rules must also tie-break alphabetically at the end"
     );
 }
-
