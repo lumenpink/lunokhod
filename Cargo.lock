@@ -431,7 +431,7 @@ dependencies = [
 
 [[package]]
 name = "lunokhod"
-version = "0.1.0-dev.37+20261111.dca4630"
+version = "0.1.0-dev.40+20261111.9b3bd41"
 dependencies = [
  "clap",
  "git2",

@@ -217,3 +217,64 @@ fn test_git_remotes_primitive_in_lua() {
         "gost.git_remotes deve listar o remoto origin com sua URL"
     );
 }
+
+#[test]
+fn test_rules_namespace_in_lua() {
+    let root = Path::new(".");
+    let lua = create_lua_environment(root).expect("Deve instanciar ambiente Lua");
+
+    let script = r#"
+        return type(rules) == "table" and type(rules.file_exists) == "function" and type(rules.git_remotes) == "function"
+    "#;
+    let has_rules: bool = lua.load(script).eval().unwrap();
+    assert!(has_rules, "Global 'rules' deve estar definida com os mesmos primitivos de 'gost'");
+}
+
+#[test]
+fn test_english_default_verdicts() {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let temp_path = std::env::temp_dir().join(format!("lunokhod_test_en_{}", nonce));
+    let rules_dir = temp_path.join(".rules");
+    std::fs::create_dir_all(&rules_dir).unwrap();
+
+    let rules_content = r#"
+[rules.EN-001]
+name = "ENGLISH-PASS-RULE"
+description = "Rule that passes"
+severity = "error"
+scope = "project"
+script = "return true"
+
+[rules.EN-002]
+name = "ENGLISH-SKIP-RULE"
+description = "Rule that should be skipped"
+severity = "error"
+scope = "project"
+script = "return true"
+"#;
+    std::fs::write(rules_dir.join("RULES.toml"), rules_content).unwrap();
+
+    let checks = lunokhod::evaluate_lua_rules_for_scope(
+        &temp_path,
+        &["EN-002".to_string()],
+        "en",
+        Some("project"),
+    );
+
+    let pass_check = checks.iter().find(|c| c.code == "EN-001").expect("EN-001 deve existir");
+    assert_eq!(
+        pass_check.detail, "Conforming with guideline",
+        "Veredito de sucesso deve ser padronizado em inglês"
+    );
+
+    let skip_check = checks.iter().find(|c| c.code == "EN-002").expect("EN-002 deve existir");
+    assert_eq!(
+        skip_check.detail, "Rule skipped by configuration (.rules/config)",
+        "Veredito de skip deve ser padronizado em inglês"
+    );
+
+    let _ = std::fs::remove_dir_all(temp_path);
+}
