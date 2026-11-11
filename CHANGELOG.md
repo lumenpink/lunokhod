@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **cli:** consolidar `lunokhod check` com flags `--strict` e `--json` para conformidade oficial (closes #13)
+
 ### Changed
 - **engine:** padronizar mensagens padrao em ingles e introduzir namespace rules.* (closes #11)
 

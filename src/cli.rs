@@ -31,6 +31,12 @@ pub enum Commands {
         /// Escopo de regras a avaliar (project, post-build, commit-msg, pre-push, git-history)
         #[arg(short, long)]
         scope: Option<String>,
+        /// Modo estrito: qualquer advertência (WARN) é considerada falha (código 1)
+        #[arg(long, default_value_t = false)]
+        strict: bool,
+        /// Emite saída em formato JSON estruturado
+        #[arg(long, default_value_t = false)]
+        json: bool,
     },
     /// Valida a sintaxe e integridade das regras em rules.toml
     Test,
@@ -67,24 +73,74 @@ pub fn run_test(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-pub fn run_check(root: &Path, lang: &str, scope: Option<&str>) -> i32 {
+pub fn run_check(
+    root: &Path,
+    lang: &str,
+    scope: Option<&str>,
+    strict: bool,
+    json_output: bool,
+) -> i32 {
     let checks = crate::engine::evaluate_lua_rules_for_scope(root, &[], lang, scope);
     let mut has_failure = false;
 
-    println!("★ [LUNOKHOD] Auditoria de Regras GOST");
-    for c in &checks {
-        let mark = match c.status {
-            CheckStatus::Pass => "✓ PASS",
-            CheckStatus::Fail => {
-                has_failure = true;
-                "✗ FAIL"
+    if json_output {
+        #[derive(serde::Serialize)]
+        struct JsonCheck<'a> {
+            code: &'a str,
+            title: &'a str,
+            status: &'static str,
+            detail: &'a str,
+        }
+        let items: Vec<JsonCheck> = checks
+            .iter()
+            .map(|c| {
+                let status_str = match c.status {
+                    CheckStatus::Pass => "PASS",
+                    CheckStatus::Fail => {
+                        has_failure = true;
+                        "FAIL"
+                    }
+                    CheckStatus::Warn => {
+                        if strict {
+                            has_failure = true;
+                        }
+                        "WARN"
+                    }
+                    CheckStatus::Skip => "SKIP",
+                };
+                JsonCheck {
+                    code: &c.code,
+                    title: &c.title,
+                    status: status_str,
+                    detail: &c.detail,
+                }
+            })
+            .collect();
+
+        if let Ok(json) = serde_json::to_string_pretty(&items) {
+            println!("{}", json);
+        }
+    } else {
+        println!("★ [LUNOKHOD] Auditoria de Regras GOST");
+        for c in &checks {
+            let mark = match c.status {
+                CheckStatus::Pass => "✓ PASS",
+                CheckStatus::Fail => {
+                    has_failure = true;
+                    "✗ FAIL"
+                }
+                CheckStatus::Warn => {
+                    if strict {
+                        has_failure = true;
+                    }
+                    "! WARN"
+                }
+                CheckStatus::Skip => "- SKIP",
+            };
+            println!("  [{}] {} — {}", mark, c.code, c.title);
+            if c.status == CheckStatus::Fail || c.status == CheckStatus::Warn {
+                println!("         {}", c.detail);
             }
-            CheckStatus::Warn => "! WARN",
-            CheckStatus::Skip => "- SKIP",
-        };
-        println!("  [{}] {} — {}", mark, c.code, c.title);
-        if c.status == CheckStatus::Fail || c.status == CheckStatus::Warn {
-            println!("         {}", c.detail);
         }
     }
 
@@ -102,9 +158,16 @@ pub fn main_cli() {
     match cli.command.unwrap_or(Commands::Check {
         lang: "pt-br".to_string(),
         scope: None,
+        strict: false,
+        json: false,
     }) {
-        Commands::Check { lang, scope } => {
-            let code = run_check(root, &lang, scope.as_deref());
+        Commands::Check {
+            lang,
+            scope,
+            strict,
+            json,
+        } => {
+            let code = run_check(root, &lang, scope.as_deref(), strict, json);
             std::process::exit(code);
         }
         Commands::Test => match run_test(root) {
