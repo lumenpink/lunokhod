@@ -126,8 +126,65 @@ script = "return true"
         "Deve carregar regras de .rules/rules.toml"
     );
 
+    // Teste de mutação / precedência: .rules/RULES.toml sobrepõe .gost/rules.toml
+    let temp_prec = std::env::temp_dir().join(format!("lunokhod_test_rules_prec_{}", nonce));
+    let rules_dot_rules = temp_prec.join(".rules");
+    let rules_dot_gost = temp_prec.join(".gost");
+    std::fs::create_dir_all(&rules_dot_rules).unwrap();
+    std::fs::create_dir_all(&rules_dot_gost).unwrap();
+
+    let rule_gost = r#"
+[rules.TEST-001]
+name = "GOST-VERSION"
+description = "Rule from .gost"
+severity = "warn"
+scope = "project"
+script = "return true"
+"#;
+    let rule_override = r#"
+[rules.TEST-001]
+name = "RULES-VERSION"
+description = "Rule from .rules"
+severity = "error"
+scope = "project"
+script = "return true"
+"#;
+    std::fs::write(rules_dot_gost.join("rules.toml"), rule_gost).unwrap();
+    std::fs::write(rules_dot_rules.join("RULES.toml"), rule_override).unwrap();
+
+    let loaded_prec = lunokhod::load_rules_from_repo(&temp_prec);
+    assert_eq!(
+        loaded_prec.get("TEST-001").unwrap().name,
+        "RULES-VERSION",
+        ".rules/RULES.toml deve ter precedência máxima sobre .gost/rules.toml"
+    );
+
     let _ = std::fs::remove_dir_all(temp_path);
     let _ = std::fs::remove_dir_all(temp_lower);
+    let _ = std::fs::remove_dir_all(temp_prec);
+}
+
+#[test]
+fn test_git_remotes_mutation_non_git_dir() {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let non_git = std::env::temp_dir().join(format!("non_git_{}", nonce));
+    std::fs::create_dir_all(&non_git).unwrap();
+
+    let lua = create_lua_environment(&non_git).expect("Deve instanciar ambiente Lua");
+    let script = r#"
+        local remotes = gost.git_remotes()
+        return type(remotes) == "table" and #remotes == 0
+    "#;
+    let is_empty_table: bool = lua.load(script).eval().unwrap();
+    assert!(
+        is_empty_table,
+        "gost.git_remotes em diretório não-git deve retornar tabela vazia de forma segura"
+    );
+
+    let _ = std::fs::remove_dir_all(non_git);
 }
 
 #[test]
