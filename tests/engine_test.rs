@@ -228,6 +228,14 @@ fn test_rules_namespace_in_lua() {
     "#;
     let has_rules: bool = lua.load(script).eval().unwrap();
     assert!(has_rules, "Global 'rules' deve estar definida com os mesmos primitivos de 'gost'");
+
+    // Teste de mutação / paridade estrita: rules.* e gost.* produzem o mesmo valor
+    let parity_script = r#"
+        return rules.count_lines("Cargo.toml") == gost.count_lines("Cargo.toml")
+            and rules.file_exists("Cargo.toml") == gost.file_exists("Cargo.toml")
+    "#;
+    let is_equal: bool = lua.load(parity_script).eval().unwrap();
+    assert!(is_equal, "rules.* e gost.* devem ter paridade comportamental estrita");
 }
 
 #[test]
