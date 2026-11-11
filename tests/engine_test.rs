@@ -88,3 +88,75 @@ fn test_post_build_primitives_in_lua() {
         "exec_artifact com binário inexistente deve falhar de forma limpa"
     );
 }
+
+#[test]
+fn test_rules_catalog_resolution_dot_rules() {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let temp_path = std::env::temp_dir().join(format!("lunokhod_test_rules_{}", nonce));
+    let rules_dir = temp_path.join(".rules");
+    std::fs::create_dir_all(&rules_dir).unwrap();
+
+    let rules_content = r#"
+[rules.TEST-001]
+name = "TEST-RULE"
+description = "Test rule in .rules/RULES.toml"
+severity = "error"
+scope = "project"
+script = "return true"
+"#;
+    std::fs::write(rules_dir.join("RULES.toml"), rules_content).unwrap();
+
+    let loaded = lunokhod::load_rules_from_repo(&temp_path);
+    assert!(
+        loaded.contains_key("TEST-001"),
+        "Deve carregar regras de .rules/RULES.toml"
+    );
+
+    // Testar também .rules/rules.toml (minúsculo)
+    let temp_lower = std::env::temp_dir().join(format!("lunokhod_test_rules_lower_{}", nonce));
+    let rules_dir_lower = temp_lower.join(".rules");
+    std::fs::create_dir_all(&rules_dir_lower).unwrap();
+    std::fs::write(rules_dir_lower.join("rules.toml"), rules_content).unwrap();
+    let loaded_lower = lunokhod::load_rules_from_repo(&temp_lower);
+    assert!(
+        loaded_lower.contains_key("TEST-001"),
+        "Deve carregar regras de .rules/rules.toml"
+    );
+
+    let _ = std::fs::remove_dir_all(temp_path);
+    let _ = std::fs::remove_dir_all(temp_lower);
+}
+
+#[test]
+fn test_git_remotes_primitive_in_lua() {
+    let root = Path::new(".");
+    let lua = create_lua_environment(root).expect("Deve instanciar ambiente Lua");
+
+    let has_primitive: bool = lua
+        .load("return type(gost.git_remotes) == 'function'")
+        .eval()
+        .unwrap();
+    assert!(
+        has_primitive,
+        "Primitivo gost.git_remotes deve existir como função"
+    );
+
+    let script = r#"
+        local remotes = gost.git_remotes()
+        if type(remotes) ~= "table" then return false end
+        for _, r in ipairs(remotes) do
+            if r.name == "origin" and type(r.url) == "string" and #r.url > 0 then
+                return true
+            end
+        end
+        return false
+    "#;
+    let found_origin: bool = lua.load(script).eval().unwrap();
+    assert!(
+        found_origin,
+        "gost.git_remotes deve listar o remoto origin com sua URL"
+    );
+}
