@@ -205,6 +205,31 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
     })?;
     gost.set("git_commits", git_commits)?;
 
+    // 7.1 gost.git_remotes()
+    let rp = root_path.clone();
+    let git_remotes = lua.create_function(move |lua, ()| {
+        let list = lua.create_table()?;
+        if let Ok(repo) = git2::Repository::open(&rp) {
+            if let Ok(remotes) = repo.remotes() {
+                let mut idx = 1;
+                for name_opt in remotes.iter() {
+                    if let Some(name) = name_opt {
+                        if let Ok(remote) = repo.find_remote(name) {
+                            let rem_tbl = lua.create_table()?;
+                            rem_tbl.set("name", name)?;
+                            rem_tbl.set("url", remote.url().unwrap_or_default())?;
+                            rem_tbl.set("push_url", remote.pushurl().unwrap_or_default())?;
+                            list.set(idx, rem_tbl)?;
+                            idx += 1;
+                        }
+                    }
+                }
+            }
+        }
+        Ok(list)
+    })?;
+    gost.set("git_remotes", git_remotes)?;
+
     // 8. gost.parse_toml(content)
     let parse_toml = lua.create_function(|lua, content: String| {
         if let Ok(val) = toml::from_str::<toml::Value>(&content) {
@@ -366,6 +391,8 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
 pub fn load_rules_from_repo(root: &Path) -> HashMap<String, RuleDefinition> {
     let mut all_rules = HashMap::new();
     let candidates = [
+        root.join(".rules").join("RULES.toml"),
+        root.join(".rules").join("rules.toml"),
         root.join(".gost").join("rules.toml"),
         root.join("rules.toml"),
         root.join("specs").join("rules.toml"),
@@ -396,6 +423,7 @@ pub fn load_locales_from_repo(root: &Path, lang: &str) -> HashMap<String, Locale
 
     for fname in &file_names {
         let candidates = [
+            root.join(".rules").join("locales").join(fname),
             root.join("locales").join(fname),
             root.join(".gost").join("locales").join(fname),
             root.join("specs").join("locales").join(fname),
