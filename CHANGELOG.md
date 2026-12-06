@@ -5,6 +5,75 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0] - 2026-12-06
+
+### Features
+- consolidar lunokhod check oficial (closes #13 - ph9)
+- suporte a tier e ordenacao hierarquica (closes #12 - ph9)
+- aprovacao do quality gate e formatacao (ref #12 - ph7)
+- testes de mutacao de desempate de tier (ref #12 - ph6)
+- implementar tier hierarquico em RuleDefinition (ref #12 - ph5)
+- red test ordenacao de regras por tier (ref #12 - ph4)
+- especificacao de ordenacao hierarquica por tier (ref #12 - ph3)
+- **engine:** implementar rules.* e vereditos em ingles (ref #11 - ph5)
+- suportar catalogo .rules/ e git_remotes (closes #10 - ph9)
+- **engine:** implementar .rules/ e gost.git_remotes (ref #10 - ph5)
+- suporte post-build e primitivos de artefato (closes #9 - ph9)
+- testes de mutacao para exec_artifact (ref #9 - ph6)
+- implementar primitivos post-build e flag scope (ref #9 - ph5)
+- testes para primitivos post-build (ref #9 - ph4)
+- especificar post-build e primitivos de artefato (ref #9 - ph3)
+- filtragem de regras por escopo (closes #7 - ph9)
+- implementar evaluate_lua_rules_for_scope (ref #7 - ph5)
+- adicionar teste para filtragem por escopo (ref #7 - ph4)
+- documentar avaliacao de regras por escopo (ref #7 - ph3)
+- utilitario lunokhod e atalho lk com subcomandos (closes #4 - ph9)
+- implementar binarios lunokhod e lk (ref #4 - ph5)
+- adicionar testes para comandos cli e atalho lk (ref #4 - ph4)
+- especificar interface de linha de comando lk (ref #4 - ph3)
+- exportar bibliotecas binarias e header c-abi (closes #3 - ph9)
+- exportar cdylib staticlib e c-abi header (ref #3 - ph5)
+- adicionar testes para ffi e header c-abi (ref #3 - ph4)
+- especificar interface ffi e c-abi header (ref #3 - ph3)
+- engine lua com sandbox mlua e primitivos gost (closes #2 - ph9)
+- implementar engine lua e primitivos gost (ref #2 - ph5)
+- adicionar testes para motor lua e primitivos (ref #2 - ph4)
+- especificar motor lua e primitivos gost (ref #2 - ph3)
+
+### Bug Fixes
+- priorizar .gost sobre .rules no motor (closes #14 - ph9)
+- **engine:** priorizar .gost sobre .rules no motor (ref #14 - ph5)
+- alinhar mensagens de erro e skip (closes #8 - ph9)
+- alinhar mensagens de erro e skip (ref #8 - ph5)
+- especificar paridade de mensagens gost (ref #8 - ph3)
+
+### Refactoring
+- padronizar mensagens em ingles e rules.* (closes #11 - ph9)
+
+### Documentation
+- **engine:** especificar namespace rules.* e ingles (ref #11 - ph3)
+- **engine:** especificar .rules/ e git_remotes (ref #10 - ph3)
+
+### Testing
+- **engine:** testes red de precedencia .gost (ref #14 - ph4)
+- **engine:** validar paridade estrita rules.* e gost.* (ref #11 - ph7)
+- **engine:** testar rules.* e vereditos em ingles (ref #11 - ph4)
+- **engine:** validar precedencia e mutantes de remotes (ref #10 - ph7)
+- **engine:** adicionar testes para .rules/ e remotes (ref #10 - ph4)
+
+### Maintenance
+- **engine:** formatacao e quality gate aprovados (ref #11 - ph8)
+- **engine:** clippy e quality gate aprovados (ref #10 - ph8)
+- publicacao de crate e artefatos na banca (closes #6 - ph9)
+- **publish:** implementar esteira ci publish (ref #6 - ph5)
+- **publish:** adicionar testes para esteira (ref #6 - ph4)
+- **publish:** especificar esteira de publicacao (ref #6 - ph3)
+- conteinerizar lunokhod com dockerfile e compose (closes #5 - ph9)
+- conteinerizar lunokhod e compose (ref #5 - ph5)
+- adicionar testes para docker e compose (ref #5 - ph4)
+- especificar conteinerizacao do lunokhod (ref #5 - ph3)
+- constituir anatomia inicial e genesis (closes #1 - ph9)
+
 ## [Unreleased]
 
 ### Fixed
