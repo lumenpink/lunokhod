@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **engine,cli:** priorizar `.gost/rules.toml`, `.gost/locales/` e `.gost/config` (`DISABLED_RULES`) sobre `.rules/` legado na resolucao de regras e `lunokhod check` (closes #14)
+
 ### Added
 - **cli:** consolidar `lunokhod check` com flags `--strict` e `--json` para conformidade oficial (closes #13)
 
