@@ -126,7 +126,7 @@ script = "return true"
         "Deve carregar regras de .rules/rules.toml"
     );
 
-    // Teste de mutação / precedência: .rules/RULES.toml sobrepõe .gost/rules.toml
+    // Teste de mutação / precedência: .gost/rules.toml sobrepõe .rules/RULES.toml
     let temp_prec = std::env::temp_dir().join(format!("lunokhod_test_rules_prec_{}", nonce));
     let rules_dot_rules = temp_prec.join(".rules");
     let rules_dot_gost = temp_prec.join(".gost");
@@ -155,8 +155,8 @@ script = "return true"
     let loaded_prec = lunokhod::load_rules_from_repo(&temp_prec);
     assert_eq!(
         loaded_prec.get("TEST-001").unwrap().name,
-        "RULES-VERSION",
-        ".rules/RULES.toml deve ter precedência máxima sobre .gost/rules.toml"
+        "GOST-VERSION",
+        ".gost/rules.toml deve ter precedência máxima sobre .rules/RULES.toml"
     );
 
     let _ = std::fs::remove_dir_all(temp_path);
@@ -292,7 +292,7 @@ script = "return true"
         .find(|c| c.code == "EN-002")
         .expect("EN-002 deve existir");
     assert_eq!(
-        skip_check.detail, "Rule skipped by configuration (.rules/config)",
+        skip_check.detail, "Rule skipped by configuration (.gost/config)",
         "Veredito de skip deve ser padronizado em inglês"
     );
 
@@ -414,4 +414,52 @@ script = "return true"
         ],
         "Rules within the same tier must tie-break alphabetically, and untiered rules must also tie-break alphabetically at the end"
     );
+}
+
+#[test]
+fn test_gost_locales_and_config_precedence_over_rules_dir() {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let temp_path = std::env::temp_dir().join(format!("lunokhod_test_gost_prec_{}", nonce));
+    let gost_dir = temp_path.join(".gost");
+    let rules_dir = temp_path.join(".rules");
+    std::fs::create_dir_all(gost_dir.join("locales")).unwrap();
+    std::fs::create_dir_all(rules_dir.join("locales")).unwrap();
+
+    std::fs::write(
+        gost_dir.join("locales").join("pt-br.toml"),
+        "[rules.LOC-001]\ndescription = \"LOCAL-GOST\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        rules_dir.join("locales").join("pt-br.toml"),
+        "[rules.LOC-001]\ndescription = \"LOCAL-RULES\"\n",
+    )
+    .unwrap();
+
+    let loaded_locales = lunokhod::load_locales_from_repo(&temp_path, "pt-br");
+    assert_eq!(
+        loaded_locales
+            .get("LOC-001")
+            .and_then(|e| e.description.as_deref()),
+        Some("LOCAL-GOST"),
+        ".gost/locales/ deve ter precedência sobre .rules/locales/"
+    );
+
+    std::fs::write(gost_dir.join("config"), "DISABLED_RULES=\"R1, R2\"\n").unwrap();
+    std::fs::write(rules_dir.join("config"), "DISABLED_RULES=\"R3\"\n").unwrap();
+    assert_eq!(
+        lunokhod::load_disabled_rules_from_config(&temp_path),
+        vec!["R1".to_string(), "R2".to_string()]
+    );
+
+    let _ = std::fs::remove_file(gost_dir.join("config"));
+    assert_eq!(
+        lunokhod::load_disabled_rules_from_config(&temp_path),
+        vec!["R3".to_string()]
+    );
+
+    let _ = std::fs::remove_dir_all(&temp_path);
 }
