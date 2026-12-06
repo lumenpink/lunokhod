@@ -392,11 +392,11 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
 pub fn load_rules_from_repo(root: &Path) -> HashMap<String, RuleDefinition> {
     let mut all_rules = HashMap::new();
     let candidates = [
-        root.join(".rules").join("RULES.toml"),
-        root.join(".rules").join("rules.toml"),
         root.join(".gost").join("rules.toml"),
         root.join("rules.toml"),
         root.join("specs").join("rules.toml"),
+        root.join(".rules").join("RULES.toml"),
+        root.join(".rules").join("rules.toml"),
     ];
 
     for candidate in &candidates {
@@ -424,10 +424,10 @@ pub fn load_locales_from_repo(root: &Path, lang: &str) -> HashMap<String, Locale
 
     for fname in &file_names {
         let candidates = [
-            root.join(".rules").join("locales").join(fname),
-            root.join("locales").join(fname),
             root.join(".gost").join("locales").join(fname),
+            root.join("locales").join(fname),
             root.join("specs").join("locales").join(fname),
+            root.join(".rules").join("locales").join(fname),
         ];
 
         for candidate in &candidates {
@@ -444,6 +444,32 @@ pub fn load_locales_from_repo(root: &Path, lang: &str) -> HashMap<String, Locale
     }
 
     all_locales
+}
+
+pub fn load_disabled_rules_from_config(root: &Path) -> Vec<String> {
+    let candidates = [
+        root.join(".gost").join("config"),
+        root.join(".rules").join("config"),
+    ];
+    for config_path in &candidates {
+        if let Ok(content) = fs::read_to_string(config_path) {
+            let mut disabled = Vec::new();
+            for line in content.lines() {
+                let trimmed = line.trim();
+                if let Some(rest) = trimmed.strip_prefix("DISABLED_RULES=") {
+                    let clean = rest.trim_matches('"').trim_matches('\'');
+                    for item in clean.split(',') {
+                        let rule = item.trim();
+                        if !rule.is_empty() {
+                            disabled.push(rule.to_string());
+                        }
+                    }
+                }
+            }
+            return disabled;
+        }
+    }
+    Vec::new()
 }
 
 pub fn interpolate_message(template: &str, params: &HashMap<String, String>) -> String {
@@ -515,7 +541,7 @@ pub fn evaluate_lua_rules_for_scope(
             checks.push(AuditCheck {
                 code: code.clone(),
                 title: format!("Rule {}", code),
-                detail: "Rule skipped by configuration (.rules/config)".to_string(),
+                detail: "Rule skipped by configuration (.gost/config)".to_string(),
                 status: CheckStatus::Skip,
             });
             continue;

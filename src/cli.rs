@@ -80,7 +80,8 @@ pub fn run_check(
     strict: bool,
     json_output: bool,
 ) -> i32 {
-    let checks = crate::engine::evaluate_lua_rules_for_scope(root, &[], lang, scope);
+    let disabled = crate::engine::load_disabled_rules_from_config(root);
+    let checks = crate::engine::evaluate_lua_rules_for_scope(root, &disabled, lang, scope);
     let mut has_failure = false;
 
     if json_output {
