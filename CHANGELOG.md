@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Chore
+- **gost:** migrar lunokhod para GOST v3 (Lilya 2.3.0), renomear workflow para ci.yml e atingir 100% de conformidade (closes #16)
+
 ## [0.1.1] - 2026-12-06
 
 ### Testing
