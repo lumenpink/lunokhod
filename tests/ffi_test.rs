@@ -28,7 +28,11 @@ fn test_ffi_version_and_eval() {
         let ver_ptr = lunokhod::ffi::lunokhod_version();
         assert!(!ver_ptr.is_null());
         let ver_str = CStr::from_ptr(ver_ptr).to_str().unwrap();
-        assert!(ver_str.starts_with("0.1.0"), "Versão deve ser SemVer 0.1.0");
+        assert_eq!(
+            ver_str,
+            env!("CARGO_PKG_VERSION"),
+            "Versão FFI deve corresponder a CARGO_PKG_VERSION"
+        );
 
         let root_c = CString::new(".").unwrap();
         let script_c = CString::new("return gost.file_exists('Cargo.toml')").unwrap();

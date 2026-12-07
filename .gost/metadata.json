@@ -1,0 +1,13 @@
+{
+  "abstract": "Projeto lunokhod governado conforme a norma técnica GOST v3.0.",
+  "schema_version": "1.0.0",
+  "site_type": "binary",
+  "slug": "lunokhod",
+  "summary": "Módulo lunokhod do ecossistema Gosplan",
+  "tagline": "Repositório lunokhod",
+  "tags": [
+    "gost",
+    "tulipa"
+  ],
+  "title": "lunokhod"
+}

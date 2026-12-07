@@ -6,10 +6,12 @@ O Lunokhod é o motor determinístico e isolado de avaliação de conformidade n
 
 ## 📋 Conformidade GOST
 
-Este projeto adota a norma **[GOST](https://gost.2lp.in)** (Gosplan Standard for Technical Software).
-- **Versão GOST:** `2.0.0`
+Este projeto adota a norma **[GOST](https://gost.2lp.in)** (Gosplan Standard for Technical Software) e o perfil **[Lilya 2.3.0](https://lilya.2lp.in/2.3.0/RULES.md)**.
+- **Versão GOST:** `3.1.0`
 - **Linguagens declaradas:** `rust`
 - **Licença:** `GPL-3.0`
+
+Desenvolvido com carinho travesti e rigor de engenharia no ecossistema [lumen.pink](https://lumen.pink).
 
 ## 🚀 Como Iniciar
 

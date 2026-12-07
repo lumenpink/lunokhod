@@ -9,3 +9,8 @@ services:
     volumes:
       - .:/workspace:ro
     command: ["check"]
+    healthcheck:
+      test: ["CMD", "lk", "--version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -3,7 +3,7 @@
 ## 1. Contexto e Motivação
 A migração da arquitetura de normas estabelece `.rules/` como o diretório canônico e agnóstico de governança declarativa de repositórios, gerando `RULES.toml` (e permitindo `rules.toml`). O motor de execução `lunokhod` deve ser capaz de descobrir os catálogos normativos e seus pacotes de localização em `.rules/` prioritariamente, mantendo retrocompatibilidade com `.gost/` e a raiz.
 
-Além disso, regras de integridade do Gosplan (como `GOSPLAN-011`) exigem a inspeção dos remotos Git para garantir a soberania do repositório canônico e quarentena de espelhos externos, demandando a exposição do primitivo `gost.git_remotes()`.
+Além disso, regras de integridade do Gosplan (como `GOSPLAN-011`) exigem a inspeção dos remotos Git para garantir a autonomia do repositório canônico e quarentena de espelhos externos, demandando a exposição do primitivo `gost.git_remotes()`.
 
 ## 2. Decisões Arquiteturais e Alternativas Descartadas (Para a Natasha)
 - **Descoberta do Manifesto de Regras (`load_rules_from_repo`):**
