@@ -24,11 +24,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: https://github.com/actions/checkout@v4
-      - name: Publish to Private Registry
+      - name: Configure Cargo Registry (Gambi)
         env:
-          CARGO_REGISTRY_2LP_INDEX: https://crates.2lp.in/index
-          CARGO_REGISTRIES_2LP_TOKEN: ${{ secrets.CRATES_2LP_TOKEN }}
-        run: cargo publish --registry 2lp
+          TOKEN: ${{ secrets.REGISTRY_TOKEN || secrets.GAMBI_2LP_IN_TOKEN || secrets.FORGEJO_TOKEN || secrets.GAMBI_TOKEN || secrets.GIT_2LP_TOKEN }}
+        run: |
+          mkdir -p "$HOME/.cargo"
+          printf '[registries.gambi]\nindex = "sparse+https://gambi.2lp.in/api/packages/lumen/cargo/"\n' > "$HOME/.cargo/config.toml"
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Nenhum token configurado (REGISTRY_TOKEN / GAMBI_2LP_IN_TOKEN / FORGEJO_TOKEN)."
+            exit 1
+          fi
+          RAW_TOKEN="${TOKEN#Bearer }"
+          printf '[registries.gambi]\ntoken = "Bearer %s"\n' "$RAW_TOKEN" > "$HOME/.cargo/credentials.toml"
+      - name: Publish to Canonical Cargo Registry (Gambi)
+        run: |
+          CANONICAL_VERSION=$(head -n 1 VERSION | tr -d ' \r\n')
+          sed -i "0,/^version = .*/s//version = \"${CANONICAL_VERSION}\"/" Cargo.toml
+          PUBLISH_OUT=$(cargo publish --registry gambi --allow-dirty 2>&1) || {
+            STATUS=$?
+            if echo "$PUBLISH_OUT" | grep -q "already exists"; then
+              echo "::notice::Crate lunokhod@${CANONICAL_VERSION} ja consta publicada no registry gambi."
+            else
+              echo "$PUBLISH_OUT" >&2
+              exit $STATUS
+            fi
+          }
 
   publish-banca:
     needs: test
