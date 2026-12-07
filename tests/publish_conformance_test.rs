@@ -9,12 +9,16 @@ fn test_ci_workflow_publish_and_banca_conformance() {
         "Workflow deve rodar cargo test"
     );
     assert!(
-        workflow.contains("cargo publish"),
-        "Workflow deve publicar crate no registry"
+        workflow.contains("cargo publish --registry gambi"),
+        "Workflow deve publicar crate no registry gambi"
     );
     assert!(
-        workflow.contains("crates.2lp.in") || workflow.contains("2lp"),
-        "Workflow deve apontar para registry 2lp"
+        workflow.contains("gambi.2lp.in/api/packages/lumen/cargo/"),
+        "Workflow deve apontar para o Cargo Registry canonico do Gambi"
+    );
+    assert!(
+        !workflow.contains("crates.2lp.in") && !workflow.contains("--registry 2lp"),
+        "Workflow nao deve usar registry legado crates.2lp.in / 2lp"
     );
     assert!(
         workflow.contains("tar.gz"),
