@@ -137,7 +137,11 @@ fn test_gosplan005_fails_with_ephemeral_spec() {
     let dir = temp_fixture("specfail");
     install_rules(&dir, &["GOSPLAN-005"]);
     std::fs::create_dir_all(dir.join("docs").join("specs")).unwrap();
-    std::fs::write(dir.join("docs").join("specs").join("99-rascunho.md"), "spec").unwrap();
+    std::fs::write(
+        dir.join("docs").join("specs").join("99-rascunho.md"),
+        "spec",
+    )
+    .unwrap();
     let check = evaluate_one(&dir, "project", "GOSPLAN-005");
     assert_eq!(check.status, CheckStatus::Fail);
     let _ = std::fs::remove_dir_all(&dir);
@@ -192,7 +196,11 @@ fn test_gosplan003_ignores_non_phase9_commit() {
     let dir = temp_fixture("laudoignore");
     install_rules(&dir, &["GOSPLAN-003"]);
     git_init(&dir);
-    git_commit(&dir, "feat: passo intermediario (ref #19 - ph5)", "corpo qualquer");
+    git_commit(
+        &dir,
+        "feat: passo intermediario (ref #19 - ph5)",
+        "corpo qualquer",
+    );
     let check = evaluate_one(&dir, "commit-msg", "GOSPLAN-003");
     assert_eq!(check.status, CheckStatus::Pass);
     let _ = std::fs::remove_dir_all(&dir);
@@ -206,7 +214,11 @@ fn test_gosplan012_fails_buried_incomplete_phase9() {
     install_rules(&dir, &["GOSPLAN-012"]);
     git_init(&dir);
     let bad_sha = git_commit(&dir, "fix: entrega antiga (closes #7 - ph9)", "laudo curto");
-    git_commit(&dir, "feat: trabalho posterior (ref #19 - ph5)", "corpo qualquer");
+    git_commit(
+        &dir,
+        "feat: trabalho posterior (ref #19 - ph5)",
+        "corpo qualquer",
+    );
     let check = evaluate_one(&dir, "git-history", "GOSPLAN-012");
     assert_eq!(check.status, CheckStatus::Fail);
     assert!(
@@ -224,7 +236,11 @@ fn test_gosplan012_passes_with_complete_history() {
     install_rules(&dir, &["GOSPLAN-012"]);
     git_init(&dir);
     git_commit(&dir, "feat: entrega (closes #19 - ph9)", LAUDO_COMPLETO);
-    git_commit(&dir, "feat: trabalho posterior (ref #19 - ph5)", "corpo qualquer");
+    git_commit(
+        &dir,
+        "feat: trabalho posterior (ref #19 - ph5)",
+        "corpo qualquer",
+    );
     let check = evaluate_one(&dir, "git-history", "GOSPLAN-012");
     assert_eq!(
         check.status,
@@ -292,7 +308,10 @@ fn test_mutation_gosplan005_fails_spec_in_subdirectory() {
     install_rules(&dir, &["GOSPLAN-005"]);
     std::fs::create_dir_all(dir.join("docs").join("specs").join("rascunhos")).unwrap();
     std::fs::write(
-        dir.join("docs").join("specs").join("rascunhos").join("nota.md"),
+        dir.join("docs")
+            .join("specs")
+            .join("rascunhos")
+            .join("nota.md"),
         "spec",
     )
     .unwrap();
@@ -310,11 +329,17 @@ fn test_mutation_gosplan003_fails_missing_section_with_enough_lines() {
     let dir = temp_fixture("laudosecao");
     install_rules(&dir, &["GOSPLAN-003"]);
     git_init(&dir);
-    git_commit(&dir, "feat: entrega (closes #19 - ph9)", LAUDO_SEM_UMA_SECAO);
+    git_commit(
+        &dir,
+        "feat: entrega (closes #19 - ph9)",
+        LAUDO_SEM_UMA_SECAO,
+    );
     let check = evaluate_one(&dir, "commit-msg", "GOSPLAN-003");
     assert_eq!(check.status, CheckStatus::Fail);
     assert!(
-        check.detail.contains("missing one or more required sections"),
+        check
+            .detail
+            .contains("missing one or more required sections"),
         "deve apontar a seção faltante: {}",
         check.detail
     );
@@ -331,7 +356,9 @@ fn test_mutation_gosplan012_fails_missing_section_in_history() {
     let check = evaluate_one(&dir, "git-history", "GOSPLAN-012");
     assert_eq!(check.status, CheckStatus::Fail);
     assert!(check.detail.contains(&bad_sha));
-    assert!(check.detail.contains("missing one or more required sections"));
+    assert!(check
+        .detail
+        .contains("missing one or more required sections"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
