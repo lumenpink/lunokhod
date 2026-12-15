@@ -361,6 +361,83 @@ tier = 1
 [rules.GOST-005.messages]
 ERR_BINARY_IN_GIT = "Pre-compiled binary file detected in git repository: {file}"
 
+[rules.GOST-006]
+description = "Audited waivers (custom_rules.json entries and inline ignore directives) are only valid with a ticket reference and a reason (GOST §14.2); a waiver without them is inexistent"
+docs_url = "https://gost.2lp.in/3.1.0/rules/GOST-006"
+name = "WAIVER-TICKET-REFERENCE-REQUIRED"
+scope = "project"
+script = '''
+local function ticket_ref_ok(ticket)
+    if type(ticket) == "number" then
+        return ticket > 0
+    end
+    if type(ticket) == "string" then
+        if ticket:match("^#?%d+$") then
+            return true
+        end
+        if ticket:match("ticket #%d+") then
+            return true
+        end
+    end
+    return false
+end
+
+if gost.file_exists("custom_rules.json") then
+    local content = gost.read_file("custom_rules.json") or ""
+    local data = gost.parse_json(content)
+    if not data then
+        return false, "ERR_WAIVER_WITHOUT_TICKET_REF", { rule = "custom_rules.json", file = "custom_rules.json" }
+    end
+    local entries = {}
+    if type(data) == "table" then
+        if data.waivers then
+            entries = data.waivers
+        elseif data.rule_id then
+            entries = { data }
+        elseif #data > 0 then
+            entries = data
+        end
+    end
+    for _, w in ipairs(entries) do
+        local rule_id = tostring(w.rule_id or w.rule or "?")
+        local reason = w.reason or ""
+        if not ticket_ref_ok(w.ticket) or #reason < 20 then
+            return false, "ERR_WAIVER_WITHOUT_TICKET_REF", { rule = rule_id, file = "custom_rules.json" }
+        end
+    end
+end
+
+local skip_ext = {
+    png = true, jpg = true, jpeg = true, gif = true, ico = true,
+    so = true, o = true, a = true, dylib = true, dll = true, exe = true,
+    apk = true, lock = true, pdf = true, zip = true, gz = true,
+    woff = true, woff2 = true, mp3 = true, mp4 = true
+}
+local files = gost.list_files() or {}
+for _, file in ipairs(files) do
+    local ext = file:match("%.([%w]+)$")
+    if not (ext and skip_ext[ext:lower()]) then
+        local content = gost.read_file(file)
+        if content then
+            for line in (content .. "\n"):gmatch("(.-)\n") do
+                local rule_id = line:match("gost%-ignore:%s*([A-Z][A-Z0-9]*%-%d+)")
+                if rule_id then
+                    if not line:match("%(ticket #%d+ %- .+%)") then
+                        return false, "ERR_WAIVER_WITHOUT_TICKET_REF", { rule = rule_id, file = file }
+                    end
+                end
+            end
+        end
+    end
+end
+return true
+'''
+severity = "error"
+tier = 1
+
+[rules.GOST-006.messages]
+ERR_WAIVER_WITHOUT_TICKET_REF = "Waiver for rule '{rule}' in file '{file}' lacks a valid ticket reference with reason; the waiver is inexistent and the rule applies in full (GOST §14.2)"
+
 [rules.KOLLONTAI-001]
 description = "README.md must have at most 50 lines of concise documentation"
 docs_url = "https://kollontai.2lp.in/2.3.0/rules/KOLLONTAI-001"
