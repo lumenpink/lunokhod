@@ -1,5 +1,5 @@
 [rules.GOSPLAN-001]
-description = "Every commit must reference an active ticket tag (ref #<id> or closes #<id>)"
+description = "Every commit must reference an active ticket tag (ref #<id> or closes #<id>); chore, ci and build commits are exempt (direct-to-main exception)"
 docs_url = "https://gosplan.2lp.in/1.1.0/rules/GOSPLAN-001"
 name = "TICKET-REQUIRED-BEFORE-ACTION"
 scope = "commit-msg"
@@ -7,6 +7,10 @@ script = """
 local commits = gost.git_commits(1)
 if #commits > 0 then
     local header = commits[1].header or ""
+    local prefix = header:match("^([a-z]+)") or ""
+    if prefix == "chore" or prefix == "ci" or prefix == "build" then
+        return true
+    end
     if not (header:match("%(ref #%d+") or header:match("%(closes #%d+")) then
         return false, "ERR_TICKET_TAG_MISSING", { header = header }
     end

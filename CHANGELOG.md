@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **gosplan:** GOSPLAN-001 isenta commits `chore`, `ci` e `build` da referência a ticket, conforme a exceção formalizada na norma (closes #18)
+
 ### Chore
 - **ci:** migrar `publish-crate` para o Cargo Registry canônico do Gambi (`gambi.2lp.in`) (closes #17)
 
