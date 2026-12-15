@@ -101,6 +101,8 @@ fn git_commit(dir: &Path, header: &str, body: &str) -> String {
 
 const LAUDO_COMPLETO: &str = "[Resumo]:\nresumo da entrega em detalhe\nlinha de contexto um\nlinha de contexto dois\n[Solucao]:\ndescricao da solucao aplicada\narquivo alterado um\narquivo alterado dois\n[Decisoes Recusadas]:\nalternativa descartada um\nalternativa descartada dois\n[Validacao]:\ntestes executados e verdes\nfmt e clippy limpos\ncriterio de aceite conferido";
 
+const LAUDO_SEM_UMA_SECAO: &str = "[Resumo]:\nresumo da entrega em detalhe\nlinha de contexto um\nlinha de contexto dois\nlinha de contexto tres\n[Solucao]:\ndescricao da solucao aplicada\narquivo alterado um\narquivo alterado dois\narquivo alterado tres\n[Decisoes Recusadas]:\nalternativa descartada um\nalternativa descartada dois\nalternativa descartada tres\nlinha final sem a secao de validacao\nmais uma linha de enchimento";
+
 // ---------- gost.count_lines: semântica dupla ----------
 
 #[test]
@@ -263,6 +265,103 @@ fn test_kollontai019_passes_test_with_assertion() {
     std::fs::write(
         dir.join("tests").join("amostra_test.rs"),
         "#[test]\nfn test_soma() {\n    assert_eq!(1 + 1, 2);\n}\n",
+    )
+    .unwrap();
+    let check = evaluate_one(&dir, "project", "KOLLONTAI-019");
+    assert_eq!(check.status, CheckStatus::Pass);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_count_lines_empty_and_trailing_newline() {
+    let dir = temp_fixture("countedge");
+    let lua = create_lua_environment(&dir).expect("ambiente Lua");
+    let zero: usize = lua.load("return gost.count_lines('')").eval().unwrap();
+    assert_eq!(zero, 0, "string vazia tem zero linhas");
+    let two: usize = lua
+        .load("return gost.count_lines('a\\nb\\n')")
+        .eval()
+        .unwrap();
+    assert_eq!(two, 2, "newline final não cria linha fantasma");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_gosplan005_fails_spec_in_subdirectory() {
+    let dir = temp_fixture("specsub");
+    install_rules(&dir, &["GOSPLAN-005"]);
+    std::fs::create_dir_all(dir.join("docs").join("specs").join("rascunhos")).unwrap();
+    std::fs::write(
+        dir.join("docs").join("specs").join("rascunhos").join("nota.md"),
+        "spec",
+    )
+    .unwrap();
+    let check = evaluate_one(&dir, "project", "GOSPLAN-005");
+    assert_eq!(
+        check.status,
+        CheckStatus::Fail,
+        "spec efêmera em subpasta também é detectada (listagem recursiva)"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_gosplan003_fails_missing_section_with_enough_lines() {
+    let dir = temp_fixture("laudosecao");
+    install_rules(&dir, &["GOSPLAN-003"]);
+    git_init(&dir);
+    git_commit(&dir, "feat: entrega (closes #19 - ph9)", LAUDO_SEM_UMA_SECAO);
+    let check = evaluate_one(&dir, "commit-msg", "GOSPLAN-003");
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(
+        check.detail.contains("missing one or more required sections"),
+        "deve apontar a seção faltante: {}",
+        check.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_gosplan012_fails_missing_section_in_history() {
+    let dir = temp_fixture("histsecao");
+    install_rules(&dir, &["GOSPLAN-012"]);
+    git_init(&dir);
+    let bad_sha = git_commit(&dir, "fix: entrega (closes #7 - ph9)", LAUDO_SEM_UMA_SECAO);
+    git_commit(&dir, "feat: trabalho posterior (ref #19 - ph5)", "corpo");
+    let check = evaluate_one(&dir, "git-history", "GOSPLAN-012");
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(check.detail.contains(&bad_sha));
+    assert!(check.detail.contains("missing one or more required sections"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_kollontai019_warns_second_test_without_assertion() {
+    let dir = temp_fixture("mixedtests");
+    install_rules(&dir, &["KOLLONTAI-019"]);
+    std::fs::create_dir_all(dir.join("tests")).unwrap();
+    std::fs::write(
+        dir.join("tests").join("amostra_test.rs"),
+        "#[test]\nfn test_com_assert() {\n    assert_eq!(2 + 2, 4);\n}\n\n#[test]\nfn test_sem_assert() {\n    let _ = 2 + 2;\n}\n",
+    )
+    .unwrap();
+    let check = evaluate_one(&dir, "project", "KOLLONTAI-019");
+    assert_eq!(
+        check.status,
+        CheckStatus::Warn,
+        "o segundo teste, sem asserção, deve gerar o aviso"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_kollontai019_passes_file_without_tests() {
+    let dir = temp_fixture("notests");
+    install_rules(&dir, &["KOLLONTAI-019"]);
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(
+        dir.join("src").join("lib.rs"),
+        "pub fn soma(a: i32, b: i32) -> i32 { a + b }\n",
     )
     .unwrap();
     let check = evaluate_one(&dir, "project", "KOLLONTAI-019");

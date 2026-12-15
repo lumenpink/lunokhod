@@ -987,7 +987,7 @@ ERR_GIT_HOOK_MISSING = "Git hook '{hook}' is missing. Run 'cccp hook install' to
 ERR_GIT_HOOK_NOT_MANAGED = "Git hook '{hook}' is not managed by the cccp maestro. Run 'cccp hook install --force' to synchronize hooks."
 
 [rules.KOLLONTAI-019]
-description = "Rust test functions must contain at least one assertion (assert!, assert_eq!, panic! or a should_panic expectation); a test that asserts nothing proves nothing"
+description = "Rust test functions must contain at least one assertion macro call (assert!, assert_eq!, assert_ne!, debug_assert*), a panic! or a should_panic expectation; a test that asserts nothing proves nothing"
 docs_url = "https://kollontai.2lp.in/2.3.0/rules/KOLLONTAI-019"
 name = "TEST-WITHOUT-ASSERTION"
 scope = "project"
@@ -1013,7 +1013,7 @@ for _, file in ipairs(files) do
                     chunk_end = starts[i + 1] - 9
                 end
                 local chunk = content:sub(chunk_start, chunk_end)
-                if not (chunk:match("assert") or chunk:match("panic!") or chunk:match("should_panic")) then
+                if not (chunk:match("assert[%w_]*!") or chunk:match("panic!") or chunk:match("should_panic")) then
                     return false, "ERR_TEST_WITHOUT_ASSERTION", { file = file }
                 end
             end
