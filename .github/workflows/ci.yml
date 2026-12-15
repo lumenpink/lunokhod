@@ -1,0 +1,26 @@
+# Espelho de checks pro GitHub Actions.
+# Contrato: docs/dev/ci-e-espelho-github.md
+# Canonico (Gambi): .forgejo/workflows/ci.yml — este arquivo espelha SOMENTE
+# o job de checks de la. Publicacao nao roda aqui: ela depende de credencial
+# interna da Gambi e continua exclusiva do workflow canonico.
+name: CI (checks)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  test:
+    # Guarda: se a Forgejo ler este arquivo pelo fallback, o job e pulado.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Format Check
+        run: cargo fmt --check
+      - name: Clippy Check (Zero Warnings)
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Rust Test Suite
+        run: cargo test
