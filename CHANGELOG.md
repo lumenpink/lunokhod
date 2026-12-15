@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **waiver:** nova regra GOST-006 (`WAIVER-TICKET-REFERENCE-REQUIRED`): waiver em `custom_rules.json` ou via diretiva inline sem referência a ticket e motivo é inexistente, conforme o §14.2 da SPEC (closes #23)
 - **validators:** lote inicial de validadores — testes da GOSPLAN-005 (spec efêmera), nova GOSPLAN-012 (laudo da ph9 em todo o histórico) e nova KOLLONTAI-019 (teste Rust sem asserção, `warn`); `gost.count_lines` ganha semântica dupla (arquivo ou string), corrigindo a medição de laudos da GOSPLAN-003 (closes #19)
+- **hygiene:** validadores de higiene de tickets sobre o registro sincronizado pelo Gossnab — GOSPLAN-013 (critério de aceite ausente), GOSPLAN-014 (agregador sem lista viva) e GOSPLAN-015 (dependência citada sem declaração formal), todos em `warn` (closes #25)
 
 ### Chore
 - **ci:** migrar `publish-crate` para o Cargo Registry canônico do Gambi (`gambi.2lp.in`) (closes #17)
