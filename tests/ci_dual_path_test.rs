@@ -51,7 +51,8 @@ const FORGEJO_FULL: &str = "name: CI & Publish\njobs:\n  test:\n    runs-on: ubu
 
 const GITHUB_GUARDED: &str = "name: CI\njobs:\n  test:\n    if: github.server_url == 'https://github.com'\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo fmt --check\n      - run: cargo clippy --all-targets -- -D warnings\n      - run: cargo test\n";
 
-const GITHUB_UNGUARDED: &str = "name: CI\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n";
+const GITHUB_UNGUARDED: &str =
+    "name: CI\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo test\n";
 
 fn evaluate_fixture(dir: &Path) -> AuditCheck {
     let checks = evaluate_lua_rules_for_scope(dir, &[], "en", Some("project"));
@@ -150,6 +151,66 @@ fn test_ci_github_with_secret_fails_isolation() {
     assert!(
         check.detail.contains("secrets."),
         "o erro deve nomear o marcador proibido: {}",
+        check.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_ci_github_guard_with_double_quotes_passes() {
+    let dir = temp_fixture("guardquotes");
+    let double_quoted = GITHUB_GUARDED.replace("'https://github.com'", "\"https://github.com\"");
+    write_workflow(&dir, ".forgejo", FORGEJO_FULL);
+    write_workflow(&dir, ".github", &double_quoted);
+    let check = evaluate_fixture(&dir);
+    assert_eq!(
+        check.status,
+        CheckStatus::Pass,
+        "a guarda com aspas duplas também é a guarda: {}",
+        check.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_ci_github_with_publish_fails_isolation() {
+    let dir = temp_fixture("withpublish");
+    let leaked = GITHUB_GUARDED.replace("cargo test", "cargo publish --registry gambi");
+    write_workflow(&dir, ".forgejo", FORGEJO_FULL);
+    write_workflow(&dir, ".github", &leaked);
+    let check = evaluate_fixture(&dir);
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(check.detail.contains("cargo publish"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_ci_github_with_internal_registry_fails_isolation() {
+    let dir = temp_fixture("withregistry");
+    let leaked = GITHUB_GUARDED.replace(
+        "cargo test",
+        "cargo test # registry https://gambi.2lp.in/api/packages/lumen/cargo/",
+    );
+    write_workflow(&dir, ".forgejo", FORGEJO_FULL);
+    write_workflow(&dir, ".github", &leaked);
+    let check = evaluate_fixture(&dir);
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(check.detail.contains("gambi.2lp.in/api/packages"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_ci_other_github_workflow_is_out_of_scope() {
+    let dir = temp_fixture("otherfile");
+    write_workflow(&dir, ".forgejo", FORGEJO_FULL);
+    let wf = dir.join(".github").join("workflows");
+    std::fs::create_dir_all(&wf).unwrap();
+    std::fs::write(wf.join("release.yml"), GITHUB_UNGUARDED).unwrap();
+    let check = evaluate_fixture(&dir);
+    assert_eq!(
+        check.status,
+        CheckStatus::Pass,
+        "a regra governa o ci.yml canônico, não outros workflows: {}",
         check.detail
     );
     let _ = std::fs::remove_dir_all(&dir);
