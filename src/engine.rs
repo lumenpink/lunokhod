@@ -124,15 +124,26 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
     })?;
     gost.set("read_file", read_file)?;
 
-    // 4. gost.count_lines(path)
+    // 4. gost.count_lines(text_or_path)
+    // Semântica dupla (lunokhod#19): se o argumento é um arquivo existente,
+    // conta as linhas do arquivo; senão, conta as linhas da própria string.
+    // Regras como GOSPLAN-003/KOLLONTAI-001 chamam count_lines sobre
+    // conteúdo (corpo de commit, texto de arquivo já lido), não sobre
+    // caminhos — a semântica só-de-arquivo retornava 0 para essas chamadas.
     let rp = root_path.clone();
-    let count_lines = lua.create_function(move |_, path: String| {
-        let p = rp.join(&path);
-        let count = match fs::read_to_string(p) {
-            Ok(s) => s.lines().count(),
-            Err(_) => 0,
-        };
-        Ok(count)
+    let count_lines = lua.create_function(move |_, text: String| {
+        let p = rp.join(&text);
+        if p.is_file() {
+            let count = match fs::read_to_string(p) {
+                Ok(s) => s.lines().count(),
+                Err(_) => 0,
+            };
+            return Ok(count);
+        }
+        if text.is_empty() {
+            return Ok(0);
+        }
+        Ok(text.lines().count())
     })?;
     gost.set("count_lines", count_lines)?;
 
