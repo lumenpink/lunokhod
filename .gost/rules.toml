@@ -277,6 +277,191 @@ tier = 2
 ERR_PHASE9_BODY_TOO_SHORT = "Phase 9 closing commit {hash} body is too short ({lines} lines, minimum required is 15 lines)"
 ERR_PHASE9_SECTIONS_MISSING = "Phase 9 closing commit {hash} body missing one or more required sections: [Summary]:, [Solution]:, [Rejected Decisions]:, [Validation]:"
 
+[rules.GOSPLAN-013]
+description = "Every ticket in the Gossnab-synced ticket record (.antigravity/tickets.md) must carry an acceptance criteria section, in the body or in a comment"
+docs_url = "https://gosplan.2lp.in/1.1.0/rules/GOSPLAN-013"
+name = "TICKET-ACCEPTANCE-CRITERIA-REQUIRED"
+scope = "project"
+script = '''
+local path = ".antigravity/tickets.md"
+if not gost.file_exists(path) then
+    return true
+end
+local content = gost.read_file(path) or ""
+local starts = {}
+local pos = 1
+while true do
+    local s, e, num = content:find("## %[#(%d+)%]", pos)
+    if not s then
+        break
+    end
+    starts[#starts + 1] = { s = s, num = num }
+    pos = e + 1
+end
+local variants = {
+    "critério de aceite", "Critério de aceite", "critérios de aceite", "Critérios de aceite",
+    "criterio de aceite", "Criterio de aceite", "acceptance criteria", "Acceptance Criteria"
+}
+for i, st in ipairs(starts) do
+    local last = #content
+    if starts[i + 1] then
+        last = starts[i + 1].s - 1
+    end
+    local entry = content:sub(st.s, last)
+    local found = false
+    for _, v in ipairs(variants) do
+        if entry:find(v, 1, true) then
+            found = true
+            break
+        end
+    end
+    if not found then
+        return false, "ERR_TICKET_NO_ACCEPTANCE_CRITERIA", { ticket = st.num }
+    end
+end
+return true
+'''
+severity = "warn"
+tier = 2
+
+[rules.GOSPLAN-013.messages]
+ERR_TICKET_NO_ACCEPTANCE_CRITERIA = "Ticket #{ticket} has no acceptance criteria section in the synced ticket record (.antigravity/tickets.md)"
+
+[rules.GOSPLAN-014]
+description = "An aggregator ticket (GOST §5.4) in the Gossnab-synced ticket record must keep a living list of its member tickets (3 or more referenced members, in the body or in a comment)"
+docs_url = "https://gosplan.2lp.in/1.1.0/rules/GOSPLAN-014"
+name = "AGGREGATOR-LIVING-LIST-REQUIRED"
+scope = "project"
+script = '''
+local path = ".antigravity/tickets.md"
+if not gost.file_exists(path) then
+    return true
+end
+local content = gost.read_file(path) or ""
+local starts = {}
+local pos = 1
+while true do
+    local s, e, num = content:find("## %[#(%d+)%]", pos)
+    if not s then
+        break
+    end
+    starts[#starts + 1] = { s = s, num = num }
+    pos = e + 1
+end
+local function has_any(text, variants)
+    for _, v in ipairs(variants) do
+        if text:find(v, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+for i, st in ipairs(starts) do
+    local last = #content
+    if starts[i + 1] then
+        last = starts[i + 1].s - 1
+    end
+    local entry = content:sub(st.s, last)
+    if has_any(entry, { "agregador", "Agregador", "AGREGADOR", "ticketzão", "Ticketzão" }) then
+        local members = {}
+        for ref in entry:gmatch("#(%d+)") do
+            if ref ~= st.num then
+                members[ref] = true
+            end
+        end
+        local count = 0
+        for _ in pairs(members) do
+            count = count + 1
+        end
+        local has_list_marker = has_any(entry, { "lista viva", "Lista viva", "LISTA VIVA", "membros", "Membros", "members" })
+        if not (has_list_marker and count >= 3) then
+            return false, "ERR_AGGREGATOR_WITHOUT_LIVING_LIST", { ticket = st.num }
+        end
+    end
+end
+return true
+'''
+severity = "warn"
+tier = 2
+
+[rules.GOSPLAN-014.messages]
+ERR_AGGREGATOR_WITHOUT_LIVING_LIST = "Aggregator ticket #{ticket} does not keep a living list of its member tickets in the synced ticket record (.antigravity/tickets.md)"
+
+[rules.GOSPLAN-015]
+description = "A ticket in the Gossnab-synced ticket record that cites a dependency on another ticket must declare it formally with a 'Depende de:' line"
+docs_url = "https://gosplan.2lp.in/1.1.0/rules/GOSPLAN-015"
+name = "TICKET-DEPENDENCY-DECLARATION-REQUIRED"
+scope = "project"
+script = '''
+local path = ".antigravity/tickets.md"
+if not gost.file_exists(path) then
+    return true
+end
+local content = gost.read_file(path) or ""
+local starts = {}
+local pos = 1
+while true do
+    local s, e, num = content:find("## %[#(%d+)%]", pos)
+    if not s then
+        break
+    end
+    starts[#starts + 1] = { s = s, num = num }
+    pos = e + 1
+end
+local phrases = {
+    "depende de", "depende do", "bloqueado por", "bloqueada por",
+    "aguarda", "aguardando", "depois de", "depois do"
+}
+for i, st in ipairs(starts) do
+    local last = #content
+    if starts[i + 1] then
+        last = starts[i + 1].s - 1
+    end
+    local entry = content:sub(st.s, last)
+    local declared = {}
+    local cited = {}
+    for line in (entry .. "\n"):gmatch("(.-)\n") do
+        local low = line:lower()
+        local is_declared_line = low:find("depende de:", 1, true) ~= nil
+        local is_cited_line = is_declared_line
+        if not is_cited_line then
+            for _, ph in ipairs(phrases) do
+                if low:find(ph, 1, true) then
+                    is_cited_line = true
+                    break
+                end
+            end
+            if not is_cited_line and (line:find("após", 1, true) or line:find("Após", 1, true)) then
+                is_cited_line = true
+            end
+        end
+        if is_declared_line then
+            for ref in line:gmatch("#(%d+)") do
+                declared[ref] = true
+            end
+        end
+        if is_cited_line then
+            for ref in line:gmatch("#(%d+)") do
+                if ref ~= st.num then
+                    cited[#cited + 1] = ref
+                end
+            end
+        end
+    end
+    for _, ref in ipairs(cited) do
+        if not declared[ref] then
+            return false, "ERR_TICKET_DEPENDENCY_NOT_DECLARED", { ticket = st.num, dep = ref }
+        end
+    end
+end
+return true
+'''
+severity = "warn"
+tier = 2
+
+[rules.GOSPLAN-015.messages]
+ERR_TICKET_DEPENDENCY_NOT_DECLARED = "Ticket #{ticket} cites a dependency on ticket #{dep} without the formal 'Depende de:' declaration in the synced ticket record (.antigravity/tickets.md)"
+
 [rules.GOST-001]
 description = "The repository must contain a non-empty .gost/profile.toml file declaring its normative profile"
 docs_url = "https://gost.2lp.in/3.1.0/rules/GOST-001"
