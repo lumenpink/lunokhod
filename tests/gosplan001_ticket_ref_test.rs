@@ -138,7 +138,10 @@ fn test_gosplan001_mutation_type_in_scope_is_not_exempt() {
 fn test_gosplan001_mutation_breaking_marker_keeps_exemption() {
     // O critério de prefixo (mesmo da GOSPLAN-002) cobre a forma "tipo!:".
     let (passed, _) = evaluate_header("chore!: faxina incompativel sem ticket");
-    assert!(passed, "chore! sem ref deve ser isento pelo criterio de prefixo");
+    assert!(
+        passed,
+        "chore! sem ref deve ser isento pelo criterio de prefixo"
+    );
 }
 
 #[test]
