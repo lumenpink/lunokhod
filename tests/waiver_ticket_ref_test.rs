@@ -161,6 +161,126 @@ fn test_waiver_inline_directive_without_ticket_fails_naming_rule_and_file() {
 }
 
 #[test]
+fn test_waiver_mutation_ticket_format_variants() {
+    // Formas aceitas: número, string numérica, string com '#', "ticket #id".
+    for ticket_json in ["23", "\"23\"", "\"#23\"", "\"ticket #23\""] {
+        let dir = temp_fixture("fmt");
+        std::fs::write(
+            dir.join("custom_rules.json"),
+            format!(
+                r#"[{{"rule_id": "GOST-005", "reason": "fixture binary generated at build time", "ticket": {}}}]"#,
+                ticket_json
+            ),
+        )
+        .unwrap();
+        let check = evaluate_fixture(&dir);
+        assert_eq!(
+            check.status,
+            CheckStatus::Pass,
+            "ticket {} deve ser aceito: {}",
+            ticket_json,
+            check.detail
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Mutantes: zero, texto livre e referência vazia não são referência válida.
+    for ticket_json in ["0", "\"abc\"", "\"\""] {
+        let dir = temp_fixture("fmtbad");
+        std::fs::write(
+            dir.join("custom_rules.json"),
+            format!(
+                r#"[{{"rule_id": "GOST-005", "reason": "fixture binary generated at build time", "ticket": {}}}]"#,
+                ticket_json
+            ),
+        )
+        .unwrap();
+        let check = evaluate_fixture(&dir);
+        assert_eq!(
+            check.status,
+            CheckStatus::Fail,
+            "ticket {} deve ser recusado",
+            ticket_json
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
+fn test_waiver_mutation_reason_length_boundary() {
+    // Fronteira do §14.2: reason com 20 caracteres passa; com 19, não.
+    let dir_ok = temp_fixture("reason20");
+    std::fs::write(
+        dir_ok.join("custom_rules.json"),
+        r#"[{"rule_id": "GOST-005", "reason": "12345678901234567890", "ticket": 23}]"#,
+    )
+    .unwrap();
+    assert_eq!(evaluate_fixture(&dir_ok).status, CheckStatus::Pass);
+    let _ = std::fs::remove_dir_all(&dir_ok);
+
+    let dir_bad = temp_fixture("reason19");
+    std::fs::write(
+        dir_bad.join("custom_rules.json"),
+        r#"[{"rule_id": "GOST-005", "reason": "1234567890123456789", "ticket": 23}]"#,
+    )
+    .unwrap();
+    assert_eq!(evaluate_fixture(&dir_bad).status, CheckStatus::Fail);
+    let _ = std::fs::remove_dir_all(&dir_bad);
+}
+
+#[test]
+fn test_waiver_mutation_json_single_object_and_wrapped_forms_pass() {
+    let dir = temp_fixture("single");
+    std::fs::write(
+        dir.join("custom_rules.json"),
+        r#"{"rule_id": "GOST-005", "reason": "fixture binary generated at build time", "ticket": 23}"#,
+    )
+    .unwrap();
+    assert_eq!(evaluate_fixture(&dir).status, CheckStatus::Pass);
+    let _ = std::fs::remove_dir_all(&dir);
+
+    let dir = temp_fixture("wrapped");
+    std::fs::write(
+        dir.join("custom_rules.json"),
+        r##"{"waivers": [{"rule_id": "GOST-005", "reason": "fixture binary generated at build time", "ticket": "#23"}]}"##,
+    )
+    .unwrap();
+    assert_eq!(evaluate_fixture(&dir).status, CheckStatus::Pass);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_waiver_mutation_unparseable_json_fails() {
+    let dir = temp_fixture("badjson");
+    std::fs::write(dir.join("custom_rules.json"), "{not json").unwrap();
+    let check = evaluate_fixture(&dir);
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(check.detail.contains("custom_rules.json"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_waiver_mutation_directive_in_docs_without_ticket_fails() {
+    let dir = temp_fixture("docdirective");
+    std::fs::create_dir_all(dir.join("docs")).unwrap();
+    let line = directive("LILYA-009");
+    std::fs::write(
+        dir.join("docs").join("guia.md"),
+        format!("texto {}\n", line),
+    )
+    .unwrap();
+    let check = evaluate_fixture(&dir);
+    assert_eq!(
+        check.status,
+        CheckStatus::Fail,
+        "diretiva sem ticket falha em qualquer arquivo texto, inclusive docs"
+    );
+    assert!(check.detail.contains("LILYA-009"));
+    assert!(check.detail.contains("guia.md"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn test_waiver_inline_directive_with_ticket_but_no_reason_fails() {
     let dir = temp_fixture("inlinenoreason");
     std::fs::create_dir_all(dir.join("src")).unwrap();
