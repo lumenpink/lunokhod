@@ -35,7 +35,7 @@ fn temp_fixture(tag: &str) -> PathBuf {
     content.push_str(&format!("description = {:?}\n", rule.description));
     content.push_str(&format!("severity = {:?}\n", rule.severity));
     content.push_str(&format!("scope = {:?}\n", rule.scope));
-    content.push_str(&format!("script = \"\"\"\n{}\"\"\"\n", rule.script));
+    content.push_str(&format!("script = '''\n{}'''\n", rule.script));
     content.push_str("\n[rules.GOST-006.messages]\n");
     for (k, v) in &rule.messages {
         content.push_str(&format!("{} = {:?}\n", k, v));
