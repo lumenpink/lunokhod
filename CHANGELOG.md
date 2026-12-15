@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-15
+
+### Documentation
+- **ci:** contrato permanente da CI dividida e do espelho no GitHub (ref #21 - ph3)
+
+### Testing
+- **ci:** exige workflow do GitHub equivalente aos checks canonicos, sem segredos nem publish (ref #21 - ph4)
+
+### Maintenance
+- **github:** workflow do GitHub Actions so com checks, equivalente ao job test canonico (ref #21 - ph5)
+
 ## [0.1.3] - 2026-12-07
 
 ### Testing
