@@ -113,6 +113,35 @@ fn test_gosplan001_fix_without_ref_fails_with_ticket_tag_missing() {
 }
 
 #[test]
+fn test_gosplan001_mutation_similar_prefix_is_not_exempt() {
+    // Mutante: isenção por prefixo parcial/substring isentaria "chorex"/"builder".
+    for header in [
+        "chorex: quase chore sem ticket",
+        "builder: quase build sem ticket",
+        "cix: quase ci sem ticket",
+    ] {
+        let (passed, err) = evaluate_header(header);
+        assert!(!passed, "'{}' nao deve ser isento", header);
+        assert_eq!(err.as_deref(), Some("ERR_TICKET_TAG_MISSING"));
+    }
+}
+
+#[test]
+fn test_gosplan001_mutation_type_in_scope_is_not_exempt() {
+    // Mutante: isenção se o tipo isento aparece em qualquer posição do cabeçalho.
+    let (passed, err) = evaluate_header("feat(chore): tipo isento so no escopo");
+    assert!(!passed, "feat(chore) sem ref deve continuar falhando");
+    assert_eq!(err.as_deref(), Some("ERR_TICKET_TAG_MISSING"));
+}
+
+#[test]
+fn test_gosplan001_mutation_breaking_marker_keeps_exemption() {
+    // O critério de prefixo (mesmo da GOSPLAN-002) cobre a forma "tipo!:".
+    let (passed, _) = evaluate_header("chore!: faxina incompativel sem ticket");
+    assert!(passed, "chore! sem ref deve ser isento pelo criterio de prefixo");
+}
+
+#[test]
 fn test_gosplan001_docs_without_ref_fails_with_ticket_tag_missing() {
     let (passed, err) = evaluate_header("docs: atualizar guia sem ticket");
     assert!(
