@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **gosplan:** GOSPLAN-001 isenta commits `chore`, `ci` e `build` da referência a ticket, conforme a exceção formalizada na norma (closes #18)
 
+### Added
+- **waiver:** nova regra GOST-006 (`WAIVER-TICKET-REFERENCE-REQUIRED`): waiver em `custom_rules.json` ou via diretiva inline sem referência a ticket e motivo é inexistente, conforme o §14.2 da SPEC (closes #23)
+
 ### Chore
 - **ci:** migrar `publish-crate` para o Cargo Registry canônico do Gambi (`gambi.2lp.in`) (closes #17)
 
