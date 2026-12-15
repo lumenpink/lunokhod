@@ -240,12 +240,125 @@ fn test_gosplan015_warns_undeclared_dependency() {
 }
 
 #[test]
+fn test_mutation_gosplan013_second_entry_without_acceptance_warns() {
+    let dir = temp_fixture("segundo");
+    install_rules(&dir, &["GOSPLAN-013"]);
+    let entries = format!(
+        "{}{}",
+        entry(
+            7,
+            "feat: com aceite",
+            "Corpo.\n\n## Critério de aceite\n- X."
+        ),
+        entry(8, "feat: sem aceite", "Corpo pelado.")
+    );
+    write_tickets(&dir, &entries);
+    let check = evaluate_one(&dir, "GOSPLAN-013");
+    assert_eq!(check.status, CheckStatus::Warn);
+    assert!(
+        check.detail.contains("#8"),
+        "deve nomear a segunda entrada: {}",
+        check.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_gosplan014_list_marker_with_only_two_members_warns() {
+    let dir = temp_fixture("doismembros");
+    install_rules(&dir, &["GOSPLAN-014"]);
+    write_tickets(
+        &dir,
+        &entry(
+            50,
+            "docs: pacote (ticket agregador)",
+            "Ticket agregador.\n\n## Lista viva dos membros\n- #2 — aberto\n- #3 — aberto",
+        ),
+    );
+    let check = evaluate_one(&dir, "GOSPLAN-014");
+    assert_eq!(
+        check.status,
+        CheckStatus::Warn,
+        "lista viva exige 3+ membros (gatilho do §5.4)"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_gosplan014_refs_without_list_marker_warns() {
+    let dir = temp_fixture("semmarcador");
+    install_rules(&dir, &["GOSPLAN-014"]);
+    write_tickets(
+        &dir,
+        &entry(
+            50,
+            "docs: pacote (ticket agregador)",
+            "Ticket agregador relacionado a #2, #3, #4 e #5, sem lista organizada.",
+        ),
+    );
+    let check = evaluate_one(&dir, "GOSPLAN-014");
+    assert_eq!(
+        check.status,
+        CheckStatus::Warn,
+        "referências soltas sem marcador de lista não são lista viva"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_gosplan015_other_dependency_undeclared_warns() {
+    let dir = temp_fixture("outradep");
+    install_rules(&dir, &["GOSPLAN-015"]);
+    write_tickets(
+        &dir,
+        &entry(
+            9,
+            "feat: duas dependencias",
+            "Depende de: #7\n\nTambém aguarda #8 para fechar o desenho.",
+        ),
+    );
+    let check = evaluate_one(&dir, "GOSPLAN-015");
+    assert_eq!(check.status, CheckStatus::Warn);
+    assert!(
+        check.detail.contains("#8"),
+        "deve nomear a dependência não declarada: {}",
+        check.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_mutation_gosplan015_declaration_in_comment_counts() {
+    let dir = temp_fixture("depcomentario");
+    install_rules(&dir, &["GOSPLAN-015"]);
+    let mut e = entry(
+        9,
+        "feat: depende da base",
+        "Este ticket depende de #7 para começar.",
+    );
+    e.push_str("\n### Comments (1)\n- **@lumen** (2026-12-15):\n  Depende de: #7\n");
+    write_tickets(&dir, &e);
+    let check = evaluate_one(&dir, "GOSPLAN-015");
+    assert_eq!(
+        check.status,
+        CheckStatus::Pass,
+        "declaração formal em comentário também declara: {}",
+        check.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn test_gosplan015_passes_without_dependency_mentions() {
     let dir = temp_fixture("semdep");
     install_rules(&dir, &["GOSPLAN-015"]);
     write_tickets(
         &dir,
-        &entry(9, "feat: independente", "Corpo sem nenhuma menção a outros."),
+        &entry(
+            9,
+            "feat: independente",
+            "Corpo sem nenhuma menção a outros.",
+        ),
     );
     let check = evaluate_one(&dir, "GOSPLAN-015");
     assert_eq!(check.status, CheckStatus::Pass);
