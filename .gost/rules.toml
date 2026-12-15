@@ -185,21 +185,38 @@ tier = 2
 ERR_BANNER_MISSING = "Institutional product banner is missing (expected assets/banner.png, site/assets/banner.png or banner.png)"
 
 [rules.GOSPLAN-009]
-description = "The continuous integration pipeline must reside in a single hermetic workflow file (.forgejo/workflows/ci.yml)"
+description = "The continuous integration pipeline must reside in a single hermetic workflow file (.forgejo/workflows/ci.yml), or in the two-file format: isolated checks-only workflow in .github/workflows/ci.yml (server_url guard, no secrets, no publish, no internal registry) with publish staying in .forgejo"
 docs_url = "https://gosplan.2lp.in/1.1.0/rules/GOSPLAN-009"
 name = "CI-HERMETIC-PIPELINE"
 scope = "project"
-script = """
-local ci_path = ".forgejo/workflows/ci.yml"
-if not gost.file_exists(ci_path) then
+script = '''
+local forgejo_path = ".forgejo/workflows/ci.yml"
+local github_path = ".github/workflows/ci.yml"
+local has_forgejo = gost.file_exists(forgejo_path)
+local has_github = gost.file_exists(github_path)
+if has_github then
+    local content = gost.read_file(github_path) or ""
+    if not content:match("github%.server_url%s*==%s*'https://github%.com'") and not content:match('github%.server_url%s*==%s*"https://github%.com"') then
+        return false, "ERR_CI_GITHUB_GUARD_MISSING", { file = github_path }
+    end
+    local forbidden = { "secrets.", "cargo publish", "gambi.2lp.in/api/packages", "crates.2lp.in", "REGISTRY_TOKEN", "GAMBI_TOKEN" }
+    for _, marker in ipairs(forbidden) do
+        if content:find(marker, 1, true) then
+            return false, "ERR_CI_GITHUB_CHECKS_NOT_ISOLATED", { file = github_path, marker = marker }
+        end
+    end
+end
+if not has_forgejo and not has_github then
     return false, "ERR_CI_WORKFLOW_MISSING", {}
 end
 return true
-"""
+'''
 severity = "error"
 tier = 2
 
 [rules.GOSPLAN-009.messages]
+ERR_CI_GITHUB_CHECKS_NOT_ISOLATED = "Checks workflow '{file}' must be checks-only: forbidden marker '{marker}' found (no secrets, no publish, no internal registry in the GitHub checks file)"
+ERR_CI_GITHUB_GUARD_MISSING = "Checks workflow '{file}' lacks the server_url guard (if: github.server_url == 'https://github.com'); an unguarded GitHub checks file is an invalid format"
 ERR_CI_WORKFLOW_MISSING = "Hermetic CI workflow file '.forgejo/workflows/ci.yml' is missing"
 
 [rules.GOSPLAN-010]
