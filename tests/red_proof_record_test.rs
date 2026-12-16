@@ -277,6 +277,63 @@ fn test_ph5_of_another_ticket_does_not_count() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+// ---------- Mutantes e fronteiras (fase 7) ----------
+
+#[test]
+fn test_ph4_with_non_hex_pre_fails_invalid() {
+    let (dir, _base) = fixture_with_base("nonhex");
+    let body = "Red-Proof: pre=zzzzzzz tests=3 failed=test_a".to_string();
+    git_commit(&dir, "test: testes novos (ref #42 - ph4)", &body);
+    git_commit(&dir, "feat: implementacao (ref #42 - ph5)", "verde");
+    let check = evaluate_fixture(&dir);
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(
+        check.detail.contains("malformed") || check.detail.contains("invalid"),
+        "pre não-hex deve ser inválido: {}",
+        check.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_ph5_before_ph4_does_not_count() {
+    let (dir, base) = fixture_with_base("ph5before");
+    // Um ciclo anterior completo e um novo ph4 sem ph5 posterior: a fase 5
+    // antiga, mais velha que o ph4, não comprova o ciclo novo.
+    git_commit(&dir, "test: ciclo um (ref #42 - ph4)", &trailer(&base));
+    let ph5_old = git_commit(&dir, "feat: ciclo um (ref #42 - ph5)", "verde");
+    git_commit(&dir, "test: ciclo dois (ref #42 - ph4)", &trailer(&ph5_old));
+    let check = evaluate_fixture(&dir);
+    assert_eq!(
+        check.status,
+        CheckStatus::Fail,
+        "fase 5 anterior ao ph4 não conta como posterior"
+    );
+    assert!(
+        check.detail.contains("Phase 5") || check.detail.contains("ph5"),
+        "o erro deve indicar a fase 5 ausente: {}",
+        check.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_complete_cycle_does_not_shield_broken_cycle() {
+    let (dir, base) = fixture_with_base("twotickets");
+    git_commit(&dir, "test: ciclo bom (ref #42 - ph4)", &trailer(&base));
+    git_commit(&dir, "feat: ciclo bom (ref #42 - ph5)", "verde");
+    let broken = git_commit(&dir, "test: ciclo quebrado (ref #77 - ph4)", "sem registro");
+    git_commit(&dir, "feat: ciclo quebrado (ref #77 - ph5)", "verde");
+    let check = evaluate_fixture(&dir);
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(
+        check.detail.contains(&broken),
+        "o erro deve nomear o ph4 do ciclo quebrado: {}",
+        check.detail
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 // ---------- Suporte do motor: parents em gost.git_commits ----------
 
 #[test]
@@ -297,5 +354,40 @@ fn test_git_commits_exposes_parents() {
     assert_eq!(parent_of_child, base);
     assert_eq!(n_parents_root, 0);
     assert!(!child.is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_git_commits_exposes_merge_parents() {
+    let dir = temp_fixture("mergeparents");
+    git_init(&dir);
+    git_commit(&dir, "chore: base", "raiz");
+    git(&dir, &["checkout", "-q", "-b", "feat/lateral"]);
+    git_commit(&dir, "feat: lateral", "ramo");
+    git(&dir, &["checkout", "-q", "main"]);
+    git_commit(&dir, "feat: principal", "trunk");
+    git(
+        &dir,
+        &[
+            "-c",
+            "user.email=fixture@example.invalid",
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "commit.gpgsign=false",
+            "merge",
+            "-q",
+            "--no-ff",
+            "-m",
+            "Merge feat/lateral",
+            "feat/lateral",
+        ],
+    );
+    let lua = create_lua_environment(&dir).expect("ambiente Lua");
+    let n_parents_merge: usize = lua
+        .load("local cs = gost.git_commits(10)\nreturn #cs[1].parents")
+        .eval()
+        .unwrap();
+    assert_eq!(n_parents_merge, 2, "commit de merge deve expor os dois pais");
     let _ = std::fs::remove_dir_all(&dir);
 }
