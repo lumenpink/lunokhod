@@ -120,11 +120,7 @@ fn fixture_with_base(tag: &str) -> (PathBuf, String) {
 #[test]
 fn test_valid_record_with_full_pre_passes() {
     let (dir, base) = fixture_with_base("validfull");
-    git_commit(
-        &dir,
-        "test: testes novos (ref #42 - ph4)",
-        &trailer(&base),
-    );
+    git_commit(&dir, "test: testes novos (ref #42 - ph4)", &trailer(&base));
     git_commit(&dir, "feat: implementacao (ref #42 - ph5)", "verde");
     let check = evaluate_fixture(&dir);
     assert_eq!(
@@ -388,6 +384,9 @@ fn test_git_commits_exposes_merge_parents() {
         .load("local cs = gost.git_commits(10)\nreturn #cs[1].parents")
         .eval()
         .unwrap();
-    assert_eq!(n_parents_merge, 2, "commit de merge deve expor os dois pais");
+    assert_eq!(
+        n_parents_merge, 2,
+        "commit de merge deve expor os dois pais"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
