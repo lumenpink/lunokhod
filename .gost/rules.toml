@@ -479,6 +479,115 @@ tier = 2
 [rules.GOSPLAN-015.messages]
 ERR_TICKET_DEPENDENCY_NOT_DECLARED = "Ticket #{ticket} cites a dependency on ticket #{dep} without the formal 'Depende de:' declaration in the synced ticket record (.antigravity/tickets.md)"
 
+[rules.GOSPLAN-016]
+description = "Every phase 4 commit in the git history must carry a valid Red-Proof trailer (pre matching a real parent, tests >= 1, non-empty failed list) with a later phase 5 commit for the same ticket"
+docs_url = "https://gosplan.2lp.in/1.1.0/rules/GOSPLAN-016"
+name = "RED-PROOF-RECORD-HISTORY"
+scope = "git-history"
+script = '''
+local commits = gost.git_commits(200)
+
+local function ticket_of(header)
+    return header:match("#(%d+)")
+end
+
+local function parse_trailer(body)
+    for line in (body .. "\n"):gmatch("([^\n]*)\n") do
+        local trimmed = line:match("^%s*(.-)%s*$")
+        local rest = trimmed:match("^Red%-Proof:%s*(.+)$")
+        if rest then
+            local pre, tests, failed = nil, nil, nil
+            for tok in rest:gmatch("%S+") do
+                local v = tok:match("^pre=(.+)$")
+                if v then pre = v end
+                local t = tok:match("^tests=(.+)$")
+                if t then tests = t end
+                local f = tok:match("^failed=(.+)$")
+                if f then failed = f end
+            end
+            return pre, tests, failed, true
+        end
+    end
+    return nil, nil, nil, false
+end
+
+local function has_failed_name(failed)
+    if not failed then
+        return false
+    end
+    for name in failed:gmatch("[^,]+") do
+        if name:match("%S") then
+            return true
+        end
+    end
+    return false
+end
+
+for _, c in ipairs(commits) do
+    local header = c.header or ""
+    local tid = ticket_of(header)
+    if tid and header:match("%- ph5%)") then
+        local has_ph4 = false
+        for _, o in ipairs(commits) do
+            local oh = o.header or ""
+            if oh:match("%- ph4%)") and ticket_of(oh) == tid then
+                has_ph4 = true
+                break
+            end
+        end
+        if not has_ph4 then
+            return false, "ERR_RED_PROOF_RECORD_MISSING", { hash = c.hash or "", ticket = tid }
+        end
+    end
+end
+
+for i, c in ipairs(commits) do
+    local header = c.header or ""
+    local tid = ticket_of(header)
+    if tid and header:match("%- ph4%)") then
+        local pre, tests, failed, found = parse_trailer(c.body or "")
+        if not found then
+            return false, "ERR_RED_PROOF_RECORD_MISSING", { hash = c.hash or "", ticket = tid }
+        end
+        local tests_n = tests and tonumber(tests) or nil
+        local pre_ok = pre ~= nil and #pre >= 7 and #pre <= 40 and pre:match("^%x+$") ~= nil
+        if not (pre_ok and tests_n ~= nil and tests_n >= 1 and has_failed_name(failed)) then
+            return false, "ERR_RED_PROOF_RECORD_INVALID", { hash = c.hash or "", ticket = tid }
+        end
+        local parent_ok = false
+        for _, p in ipairs(c.parents or {}) do
+            if p:sub(1, #pre) == pre or pre:sub(1, #p) == p then
+                parent_ok = true
+                break
+            end
+        end
+        if not parent_ok then
+            return false, "ERR_RED_PROOF_RECORD_DIVERGENT", { hash = c.hash or "", ticket = tid, pre = pre }
+        end
+        local has_ph5 = false
+        for j = 1, i - 1 do
+            local oh = commits[j].header or ""
+            if oh:match("%- ph5%)") and ticket_of(oh) == tid then
+                has_ph5 = true
+                break
+            end
+        end
+        if not has_ph5 then
+            return false, "ERR_RED_PROOF_RECORD_NO_PH5", { hash = c.hash or "", ticket = tid }
+        end
+    end
+end
+return true
+'''
+severity = "error"
+tier = 2
+
+[rules.GOSPLAN-016.messages]
+ERR_RED_PROOF_RECORD_MISSING = "Commit {hash} (ticket #{ticket}) has no valid Red-Proof record: the cycle is not proven"
+ERR_RED_PROOF_RECORD_INVALID = "Commit {hash} (ticket #{ticket}) carries a malformed Red-Proof trailer (invalid record): pre, tests >= 1 and a non-empty failed list are required"
+ERR_RED_PROOF_RECORD_DIVERGENT = "Commit {hash} (ticket #{ticket}) records Red-Proof pre={pre}, which matches no real parent of the phase 4 commit"
+ERR_RED_PROOF_RECORD_NO_PH5 = "Commit {hash} (ticket #{ticket}) has a Red-Proof record but no later Phase 5 (ph5) commit for the same ticket"
+
 [rules.GOST-001]
 description = "The repository must contain a non-empty .gost/profile.toml file declaring its normative profile"
 docs_url = "https://gost.2lp.in/3.1.0/rules/GOST-001"
