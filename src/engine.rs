@@ -205,6 +205,16 @@ pub fn create_lua_environment(root: &Path) -> mlua::Result<Lua> {
                                     "author",
                                     commit.author().name().unwrap_or_default().to_string(),
                                 )?;
+                                // parents: SHAs completos dos pais (vazio em
+                                // commit raiz, 2+ em merge). Aditivo: regras
+                                // que conferem registros contra a árvore real
+                                // (ex.: GOSPLAN-016, lunokhod#20) precisam do
+                                // pai real do commit.
+                                let parents_table = lua.create_table()?;
+                                for (p_idx, parent_id) in commit.parent_ids().enumerate() {
+                                    parents_table.set(p_idx + 1, parent_id.to_string())?;
+                                }
+                                commit_table.set("parents", parents_table)?;
                                 list.set(idx, commit_table)?;
                                 idx += 1;
                             }
